@@ -1,0 +1,6 @@
+{
+  "name": "LearnSpace",
+  "description": "Interactive Study Workspace for university students that transforms course syllabuses and study materials into interactive timeline trackers, checklists, grade simulators, flashcards, quizzes, and concept canvases.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

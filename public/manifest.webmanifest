@@ -1,0 +1,18 @@
+{
+  "name": "LearnSpace — Interactive Study Workspace",
+  "short_name": "LearnSpace",
+  "description": "Bilingual interactive study workspace turning syllabuses and lecture materials into timelines, checklists, grade simulators, flashcards, quizzes, and concept maps.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F5F8F6",
+  "theme_color": "#15803D",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

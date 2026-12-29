@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private student profile and workspace preferences stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID matching the document path userId."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name from Google profile."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Profile avatar URL from Google Auth."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["th", "en"],
+          "description": "Preferred bilingual UI language."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"],
+          "description": "Preferred visual theme mode."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest profile update."
+        }
+      },
+      "required": ["ownerId", "displayName", "photoURL", "language", "theme", "createdAt", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "University course workspace containing structured syllabus widgets and interactive study material widgets.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase UID."
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Course code such as CS301 or BIO204."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Course title."
+        },
+        "instructor": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Instructor or department name."
+        },
+        "semester": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Academic term label."
+        },
+        "credits": {
+          "type": "number",
+          "description": "Credit units for the course (0 to 20)."
+        },
+        "themeTone": {
+          "type": "string",
+          "enum": ["sage", "forest", "mint", "moss"],
+          "description": "Subtle pastel green cover motif tone."
+        },
+        "hasSyllabus": {
+          "type": "boolean",
+          "description": "Whether syllabus sync data has been imported."
+        },
+        "targetGrade": {
+          "type": "string",
+          "enum": ["A", "B+", "B", "C+", "C", "D+", "D"],
+          "description": "Selected target letter grade in Grade Simulator."
+        },
+        "timeline": {
+          "type": "array",
+          "description": "Bounded list (max 40) of weekly syllabus timeline entries."
+        },
+        "tasks": {
+          "type": "array",
+          "description": "Bounded list (max 100) of checklist tasks."
+        },
+        "gradeItems": {
+          "type": "array",
+          "description": "Bounded list (max 25) of weighted grading components."
+        },
+        "flashcards": {
+          "type": "array",
+          "description": "Bounded list (max 80) of interactive study flashcards."
+        },
+        "quizzes": {
+          "type": "array",
+          "description": "Bounded list (max 50) of multiple-choice mini-quiz questions."
+        },
+        "conceptNodes": {
+          "type": "array",
+          "description": "Bounded list (max 60) of hierarchical concept canvas nodes."
+        },
+        "sources": {
+          "type": "array",
+          "description": "Bounded list (max 30) of uploaded source document metadata entries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of course creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "code",
+        "title",
+        "instructor",
+        "semester",
+        "credits",
+        "themeTone",
+        "hasSyllabus",
+        "targetGrade",
+        "timeline",
+        "tasks",
+        "gradeItems",
+        "flashcards",
+        "quizzes",
+        "conceptNodes",
+        "sources",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated student profile and workspace preferences. Strictly owner-only."
+    },
+    "/users/{userId}/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Student-owned university course workspaces containing Generative UI widget payloads."
+    }
+  }
+}
