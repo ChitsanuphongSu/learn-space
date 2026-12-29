@@ -263,7 +263,7 @@ export function HomeWorkspace({
     return (
       <article
         key={course.id}
-        className="group bg-white dark:bg-[#1A1E1C] border border-[#DFE8E3] dark:border-[#2A322E] hover:border-[#86EFAC] dark:hover:border-[#3E634E] rounded-2xl p-5 shadow-[0_1px_2px_rgba(20,38,28,0.03)] transition-colors flex flex-col justify-between"
+        className="group ls-card-interactive bg-white dark:bg-[#1A1E1C] border border-[#DCE7E1] dark:border-[#2A322E] hover:border-[#86EFAC] dark:hover:border-[#3E634E] rounded-2xl p-5 shadow-[0_1px_3px_rgba(20,38,28,0.04)] flex flex-col justify-between"
       >
         <div>
           <button
@@ -466,20 +466,56 @@ export function HomeWorkspace({
           </div>
         </section>
       ) : (
-        <section className="pt-10 pb-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+        <section className="pt-7 pb-9 lg:pt-9 lg:pb-11 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-stretch">
           <div className="lg:col-span-7 flex flex-col justify-center">
-            <p className="text-xs font-medium text-[#15803D] dark:text-[#86EFAC] tracking-wide mb-2.5">
+            <p className="text-xs font-medium text-[#15803D] dark:text-[#86EFAC] tracking-wide mb-2">
               {user ? t(lang, 'syncedAccount') : t(lang, 'guestPreview')} · {t(lang, 'brand')}
             </p>
             <h1
-              className="text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-tight text-[#14261C] dark:text-[#F1F5F3] leading-[1.18] max-w-2xl"
+              className="text-3xl sm:text-4xl lg:text-[40px] font-semibold tracking-[-0.02em] text-[#14261C] dark:text-[#F1F5F3] leading-[1.16] max-w-2xl"
               style={{ textWrap: 'balance' }}
             >
               {t(lang, 'heroTitle')}
             </h1>
-            <p className="mt-3.5 text-sm sm:text-base text-[#4B5B53] dark:text-[#A8B7AF] leading-relaxed max-w-xl">
+            <p className="mt-3 text-sm sm:text-base text-[#44564D] dark:text-[#A8B7AF] leading-relaxed max-w-xl">
               {t(lang, 'heroSubtitle')}
             </p>
+
+            <ul className="mt-4 space-y-1.5 text-xs sm:text-sm text-[#374B40] dark:text-[#C5D3CB]">
+              <li className="flex items-center gap-2">
+                <Check className="w-3.5 h-3.5 text-[#15803D] dark:text-[#86EFAC] shrink-0" />
+                <span>{t(lang, 'heroBullet1')}</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="w-3.5 h-3.5 text-[#15803D] dark:text-[#86EFAC] shrink-0" />
+                <span>{t(lang, 'heroBullet2')}</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="w-3.5 h-3.5 text-[#15803D] dark:text-[#86EFAC] shrink-0" />
+                <span>{t(lang, 'heroBullet3')}</span>
+              </li>
+            </ul>
+
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => onOpenWizard(null)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-sm font-medium transition-colors shadow-[0_1px_2px_rgba(20,38,28,0.12)]"
+              >
+                <Upload className="w-4 h-4" />
+                <span>{t(lang, 'newCourse')}</span>
+              </button>
+              {sampleCourses[0] && (
+                <button
+                  type="button"
+                  onClick={() => onSelectCourse(sampleCourses[0], 'overview')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white dark:bg-[#1A1E1C] border border-[#CFE0D7] dark:border-[#2E3A34] hover:border-[#15803D] dark:hover:border-[#86EFAC] text-sm font-medium text-[#14261C] dark:text-[#F1F5F3] transition-colors"
+                >
+                  <span>{t(lang, 'trySampleBtn')}</span>
+                  <ArrowUpRight className="w-4 h-4 text-[#15803D] dark:text-[#86EFAC]" />
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="lg:col-span-5 flex">
@@ -499,19 +535,19 @@ export function HomeWorkspace({
               }}
               onDragLeave={() => setIsDragging(false)}
               onDrop={handleDrop}
-              className={`w-full rounded-2xl border-2 border-dashed p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] ${
+              className={`w-full rounded-2xl border-2 border-dashed p-7 flex flex-col items-center justify-center text-center cursor-pointer ls-card-interactive ls-dot-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] ${
                 isDragging
                   ? 'border-[#15803D] bg-[#E8F8EE] dark:bg-[#172B21]'
                   : 'border-[#BFE3CE] dark:border-[#2F473A] bg-white dark:bg-[#1A1E1C] hover:border-[#15803D] dark:hover:border-[#86EFAC]'
               }`}
             >
-              <div className="w-11 h-11 rounded-2xl bg-[#DCFCE7] dark:bg-[#1E3A2C] text-[#15803D] dark:text-[#86EFAC] flex items-center justify-center mb-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-[#DCFCE7] dark:bg-[#1E3A2C] text-[#15803D] dark:text-[#86EFAC] flex items-center justify-center mb-3.5 shadow-[0_1px_2px_rgba(20,38,28,0.06)]">
                 <Upload className="w-5 h-5" />
               </div>
               <h2 className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]">
                 {t(lang, 'dropCardTitle')}
               </h2>
-              <p className="mt-1.5 text-xs sm:text-sm text-[#5B6B63] dark:text-[#A3B2AA] max-w-xs leading-relaxed">
+              <p className="mt-1.5 text-xs sm:text-sm text-[#4B5D54] dark:text-[#A3B2AA] max-w-xs leading-relaxed">
                 {t(lang, 'dropCardSubtitle')}
               </p>
             </div>
@@ -906,28 +942,28 @@ export function HomeWorkspace({
         id="how-it-works"
         className="pt-10 border-t border-[#DFE8E3] dark:border-[#252C28] scroll-mt-20"
       >
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="bg-white/75 dark:bg-[#171B19] border border-[#E2ECE6] dark:border-[#252C28] rounded-2xl p-5">
             <h3 className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]">
               {t(lang, 'howStep1Title')}
             </h3>
-            <p className="mt-2 text-sm text-[#4B5B53] dark:text-[#A3B2AA] leading-relaxed">
+            <p className="mt-2 text-sm text-[#44564D] dark:text-[#A3B2AA] leading-relaxed">
               {t(lang, 'howStep1Desc')}
             </p>
           </div>
-          <div>
+          <div className="bg-white/75 dark:bg-[#171B19] border border-[#E2ECE6] dark:border-[#252C28] rounded-2xl p-5">
             <h3 className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]">
               {t(lang, 'howStep2Title')}
             </h3>
-            <p className="mt-2 text-sm text-[#4B5B53] dark:text-[#A3B2AA] leading-relaxed">
+            <p className="mt-2 text-sm text-[#44564D] dark:text-[#A3B2AA] leading-relaxed">
               {t(lang, 'howStep2Desc')}
             </p>
           </div>
-          <div>
+          <div className="bg-white/75 dark:bg-[#171B19] border border-[#E2ECE6] dark:border-[#252C28] rounded-2xl p-5">
             <h3 className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]">
               {t(lang, 'howStep3Title')}
             </h3>
-            <p className="mt-2 text-sm text-[#4B5B53] dark:text-[#A3B2AA] leading-relaxed">
+            <p className="mt-2 text-sm text-[#44564D] dark:text-[#A3B2AA] leading-relaxed">
               {t(lang, 'howStep3Desc')}
             </p>
           </div>

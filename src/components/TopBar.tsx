@@ -20,13 +20,28 @@ export function TopBar({
   return (
     <header className="sticky top-0 z-30 bg-white/90 dark:bg-[#121212]/90 backdrop-blur-md border-b border-[#E2EAE6] dark:border-[#262C29]">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Single-element wordmark */}
+        {/* Zone 1: Bespoke brand mark + wordmark */}
         <button
           type="button"
           onClick={onGoHome}
-          className="font-display text-xl font-semibold tracking-tight text-[#14261C] dark:text-[#F1F5F3] hover:text-[#15803D] dark:hover:text-[#86EFAC] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] rounded-md"
+          className="inline-flex items-center gap-2.5 font-display text-xl font-semibold tracking-[-0.02em] text-[#14261C] dark:text-[#F1F5F3] hover:text-[#15803D] dark:hover:text-[#86EFAC] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] rounded-lg px-1 py-0.5 -ml-1"
         >
-          {t(lang, 'brand')}
+          <span
+            aria-hidden="true"
+            className="w-7 h-7 rounded-lg bg-[#15803D] dark:bg-[#193B29] border border-[#166534]/20 dark:border-[#2F6A4A] flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(20,38,28,0.12)]"
+          >
+            <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none">
+              <path
+                d="M4.5 6.5C4.5 5.67 5.17 5 6 5H10.5C11.88 5 13 6.12 13 7.5V18.5C13 17.67 12.33 17 11.5 17H6C5.17 17 4.5 16.33 4.5 15.5V6.5Z"
+                fill="#F5F8F6"
+              />
+              <path
+                d="M19.5 6.5C19.5 5.67 18.83 5 18 5H13.5C12.12 5 11 6.12 11 7.5V18.5C11 17.67 11.67 17 12.5 17H18C18.83 17 19.5 16.33 19.5 15.5V6.5Z"
+                fill="#A7F3D0"
+              />
+            </svg>
+          </span>
+          <span>{t(lang, 'brand')}</span>
         </button>
 
         {/* Zone 2: Concise single-line navigation links */}

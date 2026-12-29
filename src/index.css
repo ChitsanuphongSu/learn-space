@@ -21,10 +21,39 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Editorial Dot-Grid Paper Canvas (Concept Visual Map & Dropzones) */
+.ls-dot-canvas {
+  background-image: radial-gradient(circle, rgba(21, 128, 61, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dark .ls-dot-canvas {
+  background-image: radial-gradient(circle, rgba(134, 239, 172, 0.11) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Tactile Paper Card Elevation (no layout-shifting scale transforms) */
+.ls-card-interactive {
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.ls-card-interactive:hover {
+  box-shadow: 0 8px 24px -12px rgba(20, 38, 28, 0.14);
+}
+
+.dark .ls-card-interactive:hover {
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.55);
 }
 
 /* 3D Flashcard Flip */

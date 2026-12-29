@@ -5,6 +5,8 @@ import {
   ChevronRight,
   Download,
   GitBranch,
+  ListTree,
+  Network,
   Pencil,
   Plus,
   Search,
@@ -38,6 +40,7 @@ export function ConceptCanvasWidget({
   onAddMaterial,
 }: ConceptCanvasWidgetProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState<'outline' | 'map'>('outline');
 
   // Node editor state (lives inside Inspector or empty-state creator)
   const [editorMode, setEditorMode] = useState<'closed' | 'edit' | 'add-root' | 'add-child'>('closed');
@@ -565,6 +568,73 @@ export function ConceptCanvasWidget({
     );
   };
 
+  const renderVisualMapNode = (node: ConceptNode, depth: number) => {
+    const allKids = childrenMap.get(node.id) || [];
+    const kids = visibleIds ? allKids.filter((k) => visibleIds.has(k.id)) : allKids;
+    const isSelected = selectedNode?.id === node.id;
+    const isMatch = directMatchIds.has(node.id);
+
+    return (
+      <div key={node.id} className="flex items-center">
+        <button
+          type="button"
+          onClick={() => handleSelectNode(node.id)}
+          className={`ls-card-interactive text-left rounded-xl border px-3.5 py-2.5 shrink-0 transition-colors ${
+            depth === 0 ? 'w-48 sm:w-52' : depth === 1 ? 'w-44 sm:w-48' : 'w-44'
+          } ${
+            isSelected
+              ? 'bg-[#ECFDF5] dark:bg-[#182D22] border-[#15803D] dark:border-[#86EFAC] shadow-[0_2px_10px_rgba(21,128,61,0.12)]'
+              : isMatch
+              ? 'bg-[#F0FDF4] dark:bg-[#16261E] border-[#86EFAC] dark:border-[#2E5B43]'
+              : depth === 0
+              ? 'bg-[#15803D] dark:bg-[#1B3A29] border-[#15803D] dark:border-[#2E6245] text-white'
+              : 'bg-white dark:bg-[#1B1F1D] border-[#DCE7E1] dark:border-[#2C3530] hover:border-[#15803D] dark:hover:border-[#86EFAC]'
+          }`}
+        >
+          <p
+            className={`text-xs sm:text-sm leading-snug line-clamp-2 ${
+              depth === 0 && !isSelected
+                ? 'font-semibold text-white'
+                : depth <= 1
+                ? 'font-semibold text-[#14261C] dark:text-[#F1F5F3]'
+                : 'font-medium text-[#24362D] dark:text-[#DCE6E0]'
+            }`}
+          >
+            {node.label}
+          </p>
+          {node.keyPoints.length > 0 && (
+            <p
+              className={`mt-1 text-[11px] font-mono-num ${
+                depth === 0 && !isSelected
+                  ? 'text-white/80'
+                  : 'text-[#52645B] dark:text-[#96A69E]'
+              }`}
+            >
+              {node.keyPoints.length} {t(lang, 'keyTakeaways')}
+            </p>
+          )}
+        </button>
+
+        {kids.length > 0 && (
+          <div className="flex items-center">
+            <div aria-hidden="true" className="w-6 h-px bg-[#BDD4C7] dark:bg-[#35463D] shrink-0" />
+            <div className="flex flex-col gap-3 border-l border-[#BDD4C7] dark:border-[#35463D] pl-5 py-1">
+              {kids.map((child) => (
+                <div key={child.id} className="relative flex items-center">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-5 w-5 h-px bg-[#BDD4C7] dark:bg-[#35463D]"
+                  />
+                  {renderVisualMapNode(child, depth + 1)}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -572,27 +642,59 @@ export function ConceptCanvasWidget({
           <h2 className="text-xl font-semibold text-[#14261C] dark:text-[#F1F5F3]">
             {t(lang, 'canvasTitle')}
           </h2>
-          <p className="mt-1 text-sm text-[#5B6B63] dark:text-[#A3B2AA]">
+          <p className="mt-1 text-sm text-[#4A5C53] dark:text-[#A3B2AA]">
             <span className="hidden lg:inline">{t(lang, 'canvasSubtitle')}</span>
             <span className="lg:hidden">{t(lang, 'tapToInspect')}</span>
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleExpandAll}
-            className="px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-[#1A1E1C] border border-[#DFE8E3] dark:border-[#2A322E] text-[#374B40] dark:text-[#C8D6CE] hover:border-[#15803D] transition-colors whitespace-nowrap"
-          >
-            {t(lang, 'expandAll')}
-          </button>
-          <button
-            type="button"
-            onClick={handleCollapseBranches}
-            className="px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-[#1A1E1C] border border-[#DFE8E3] dark:border-[#2A322E] text-[#374B40] dark:text-[#C8D6CE] hover:border-[#15803D] transition-colors whitespace-nowrap"
-          >
-            {t(lang, 'collapseAll')}
-          </button>
+          {/* Outline vs Visual Map Mode Switcher */}
+          <div className="inline-flex items-center p-0.5 rounded-xl bg-[#EEF4F0] dark:bg-[#1B1E1D] border border-[#DCE6E0] dark:border-[#2B312E]">
+            <button
+              type="button"
+              onClick={() => setViewMode('outline')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                viewMode === 'outline'
+                  ? 'bg-white dark:bg-[#28302C] text-[#14261C] dark:text-[#F1F5F3] shadow-xs'
+                  : 'text-[#52645B] dark:text-[#9BA8A1]'
+              }`}
+            >
+              <ListTree className="w-3.5 h-3.5" />
+              <span>{t(lang, 'viewOutlineBtn')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('map')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                viewMode === 'map'
+                  ? 'bg-white dark:bg-[#28302C] text-[#14261C] dark:text-[#F1F5F3] shadow-xs'
+                  : 'text-[#52645B] dark:text-[#9BA8A1]'
+              }`}
+            >
+              <Network className="w-3.5 h-3.5" />
+              <span>{t(lang, 'viewVisualMapBtn')}</span>
+            </button>
+          </div>
+
+          {viewMode === 'outline' && (
+            <>
+              <button
+                type="button"
+                onClick={handleExpandAll}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-[#1A1E1C] border border-[#DFE8E3] dark:border-[#2A322E] text-[#374B40] dark:text-[#C8D6CE] hover:border-[#15803D] transition-colors whitespace-nowrap"
+              >
+                {t(lang, 'expandAll')}
+              </button>
+              <button
+                type="button"
+                onClick={handleCollapseBranches}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-[#1A1E1C] border border-[#DFE8E3] dark:border-[#2A322E] text-[#374B40] dark:text-[#C8D6CE] hover:border-[#15803D] transition-colors whitespace-nowrap"
+              >
+                {t(lang, 'collapseAll')}
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={handleExportMarkdown}
@@ -637,7 +739,11 @@ export function ConceptCanvasWidget({
 
       {/* Two-Zone Sandbox Layout: Interactive Mind Map Stage + Desktop Node Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 bg-white dark:bg-[#161A18] border border-[#DFE8E3] dark:border-[#262D2A] rounded-2xl p-5 sm:p-6 space-y-5 shadow-[0_1px_2px_rgba(20,38,28,0.03)]">
+        <div
+          className={`lg:col-span-7 bg-white dark:bg-[#161A18] border border-[#DFE8E3] dark:border-[#262D2A] rounded-2xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(20,38,28,0.03)] ${
+            viewMode === 'map' ? 'ls-dot-canvas overflow-x-auto' : 'space-y-5'
+          }`}
+        >
           {visibleRoots.length === 0 ? (
             <div className="py-10 text-center space-y-3">
               <Search className="w-6 h-6 text-[#6B7E74] mx-auto" />
@@ -651,6 +757,10 @@ export function ConceptCanvasWidget({
               >
                 {t(lang, 'clearSearch')}
               </button>
+            </div>
+          ) : viewMode === 'map' ? (
+            <div className="min-w-max space-y-6 py-2">
+              {visibleRoots.map((root) => renderVisualMapNode(root, 0))}
             </div>
           ) : (
             visibleRoots.map((root) => renderBranch(root, 0))

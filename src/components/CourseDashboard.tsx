@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   LayoutGrid,
   Calendar,
@@ -104,9 +104,17 @@ export function CourseDashboard({
   const setActiveTab = onChangeTab;
   const [savingSample, setSavingSample] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const mobileTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [scalePreset, setScalePreset] = useState<GradeScalePreset>(() =>
     loadGradeScalePreset(course.id)
   );
+
+  useEffect(() => {
+    const activeBtn = mobileTabRefs.current[activeTab];
+    if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+      activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, [activeTab]);
 
   // Edit Course Metadata modal state
   const [editOpen, setEditOpen] = useState(false);
@@ -162,13 +170,18 @@ export function CourseDashboard({
     ...course.tasks.filter((tk) => tk.completed),
   ].slice(0, 5);
 
-  const tabsList: Array<{ id: WorkspaceTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-    { id: 'overview', label: t(lang, 'tabOverview'), icon: LayoutGrid },
-    { id: 'timeline', label: t(lang, 'tabTimeline'), icon: Calendar },
-    { id: 'checklist', label: t(lang, 'tabChecklist'), icon: ListChecks },
-    { id: 'grades', label: t(lang, 'tabGrades'), icon: Sliders },
-    { id: 'practice', label: t(lang, 'tabPractice'), icon: Layers },
-    { id: 'canvas', label: t(lang, 'tabCanvas'), icon: GitBranch },
+  const tabsList: Array<{
+    id: WorkspaceTab;
+    label: string;
+    shortLabel: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { id: 'overview', label: t(lang, 'tabOverview'), shortLabel: t(lang, 'tabOverviewShort'), icon: LayoutGrid },
+    { id: 'timeline', label: t(lang, 'tabTimeline'), shortLabel: t(lang, 'tabTimelineShort'), icon: Calendar },
+    { id: 'checklist', label: t(lang, 'tabChecklist'), shortLabel: t(lang, 'tabChecklistShort'), icon: ListChecks },
+    { id: 'grades', label: t(lang, 'tabGrades'), shortLabel: t(lang, 'tabGradesShort'), icon: Sliders },
+    { id: 'practice', label: t(lang, 'tabPractice'), shortLabel: t(lang, 'tabPracticeShort'), icon: Layers },
+    { id: 'canvas', label: t(lang, 'tabCanvas'), shortLabel: t(lang, 'tabCanvasShort'), icon: GitBranch },
   ];
 
   const handleSaveMetadata = async (e: React.FormEvent) => {
@@ -343,18 +356,21 @@ export function CourseDashboard({
               return (
                 <button
                   key={tab.id}
+                  ref={(el) => {
+                    mobileTabRefs.current[tab.id] = el;
+                  }}
                   role="tab"
                   aria-selected={active}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 border ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 border ${
                     active
                       ? 'bg-[#E7F7EE] dark:bg-[#1B2E24] border-[#A7F3D0] dark:border-[#2C4B3B] text-[#14532D] dark:text-[#A7F3D0]'
                       : 'bg-white dark:bg-[#1A1E1C] border-[#DFE8E3] dark:border-[#2A322E] text-[#4B5B53] dark:text-[#A3B2AA]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{tab.label}</span>
+                  <span>{tab.shortLabel}</span>
                 </button>
               );
             })}
@@ -520,7 +536,7 @@ export function CourseDashboard({
                 <button
                   type="button"
                   onClick={() => setActiveTab('checklist')}
-                  className="text-left bg-white dark:bg-[#1B1E1D] border border-[#E2EAE6] dark:border-[#2B312E] hover:border-[#86EFAC] rounded-2xl p-5 transition-colors flex flex-col justify-between"
+                  className="ls-card-interactive text-left bg-white dark:bg-[#1B1E1D] border border-[#E2EAE6] dark:border-[#2B312E] hover:border-[#86EFAC] rounded-2xl p-5 flex flex-col justify-between"
                 >
                   <div>
                     <p className="text-xs text-[#5B6B63] dark:text-[#9BA8A1]">
@@ -545,7 +561,7 @@ export function CourseDashboard({
                 <button
                   type="button"
                   onClick={() => setActiveTab('grades')}
-                  className="text-left bg-white dark:bg-[#1B1E1D] border border-[#E2EAE6] dark:border-[#2B312E] hover:border-[#86EFAC] rounded-2xl p-5 transition-colors flex flex-col justify-between"
+                  className="ls-card-interactive text-left bg-white dark:bg-[#1B1E1D] border border-[#E2EAE6] dark:border-[#2B312E] hover:border-[#86EFAC] rounded-2xl p-5 flex flex-col justify-between"
                 >
                   <div>
                     <p className="text-xs text-[#5B6B63] dark:text-[#9BA8A1]">
@@ -569,7 +585,7 @@ export function CourseDashboard({
                 <button
                   type="button"
                   onClick={() => setActiveTab('practice')}
-                  className="text-left bg-white dark:bg-[#1B1E1D] border border-[#E2EAE6] dark:border-[#2B312E] hover:border-[#86EFAC] rounded-2xl p-5 transition-colors flex flex-col justify-between"
+                  className="ls-card-interactive text-left bg-white dark:bg-[#1B1E1D] border border-[#E2EAE6] dark:border-[#2B312E] hover:border-[#86EFAC] rounded-2xl p-5 flex flex-col justify-between"
                 >
                   <div>
                     <p className="text-xs text-[#5B6B63] dark:text-[#9BA8A1]">
