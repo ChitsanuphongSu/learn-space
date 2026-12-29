@@ -380,8 +380,8 @@ export function GradeSimulatorWidget({
       </div>
 
       {/* Summary & Target Panel */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-5 bg-white dark:bg-[#1B1E1D] border border-[#E2EAE6] dark:border-[#2B312E] rounded-2xl p-6 flex flex-col justify-between">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-5 lg:sticky lg:top-20 bg-white dark:bg-[#1B1E1D] border border-[#E2EAE6] dark:border-[#2B312E] rounded-2xl p-6 flex flex-col justify-between">
           <div className="grid grid-cols-2 gap-4">
             <div>
               <p className="text-xs text-[#5B6B63] dark:text-[#9BA8A1]">{t(lang, 'currentTotal')}</p>

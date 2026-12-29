@@ -556,10 +556,10 @@ export function TimelineWidget({
                     renderForm(true)
                   ) : (
                     <div
-                      className={`group rounded-xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 transition-colors ${
+                      className={`group rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-4 transition-colors ${
                         isExam
-                          ? 'bg-[#FFFBEB]/65 dark:bg-[#231E15]/60 border-[#F3DFA2] dark:border-[#493D23]'
-                          : 'bg-[#FAFDFB]/60 dark:bg-[#171B19] border-[#E7EFEA] dark:border-[#252D29] hover:border-[#C4DACD] dark:hover:border-[#34423B]'
+                          ? 'bg-[#FFFBEB]/75 dark:bg-[#231E15]/65 border border-[#F3DFA2] dark:border-[#493D23]'
+                          : 'border-b border-[#EDF3EF] dark:border-[#242B27] hover:bg-[#F7FBF9] dark:hover:bg-[#1C211F] rounded-none first:rounded-t-xl last:border-b-0'
                       }`}
                     >
                       <div className="sm:w-24 shrink-0">
@@ -616,7 +616,7 @@ export function TimelineWidget({
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1 shrink-0 sm:opacity-75 sm:group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-1 shrink-0 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                         <button
                           type="button"
                           onClick={() => openEditForm(entry)}

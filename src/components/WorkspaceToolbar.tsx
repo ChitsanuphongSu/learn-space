@@ -77,8 +77,8 @@ export function WorkspaceToolbar({
   const activeTone = activeCourse ? getCourseToneStyle(activeCourse.themeTone) : null;
 
   return (
-    <div className="bg-white/75 dark:bg-[#151917]/80 border-b border-[#E3ECE7] dark:border-[#232A27]">
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center justify-between gap-2.5 md:gap-4">
+    <div className="bg-white/75 dark:bg-[#151917]/85 border-b border-[#E3ECE7] dark:border-[#232A27]">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-2 flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-4">
         {/* Left Zone: Search (Home) or Back + Quick Course Switcher (Course) */}
         {activeCourse ? (
           <div className="w-full md:flex-1 min-w-0 flex items-center gap-2 overflow-visible">
@@ -261,7 +261,9 @@ export function WorkspaceToolbar({
           <button
             type="button"
             onClick={() => onToggleTheme(theme === 'light' ? 'dark' : 'light')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-[#EEF4F0] dark:bg-[#1B1F1D] border border-[#DCE6E0] dark:border-[#2B332F] text-[#374B40] dark:text-[#C8D6CE] hover:border-[#86EFAC] transition-colors whitespace-nowrap"
+            aria-label={theme === 'light' ? t(lang, 'darkMode') : t(lang, 'lightMode')}
+            title={theme === 'light' ? t(lang, 'darkMode') : t(lang, 'lightMode')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#EEF4F0] dark:bg-[#1B1F1D] border border-[#DCE6E0] dark:border-[#2B332F] text-[#374B40] dark:text-[#C8D6CE] hover:border-[#86EFAC] transition-colors whitespace-nowrap"
           >
             {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">

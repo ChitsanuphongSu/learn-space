@@ -344,7 +344,7 @@ export function CourseDashboard({
         )}
 
         {/* Sticky Horizontal Widget Tab Bar with subtle scroll fade */}
-        <div className="sticky top-16 z-20 -mx-4 px-4 py-2 bg-[#F5F8F6]/95 dark:bg-[#111413]/95 backdrop-blur-xs relative">
+        <div className="sticky top-14 z-20 -mx-4 px-4 py-2 bg-[#F5F8F6]/95 dark:bg-[#111413]/95 backdrop-blur-xs relative">
           <div
             role="tablist"
             aria-label="Course widgets"
@@ -405,28 +405,9 @@ export function CourseDashboard({
               {course.title}
             </h1>
             {(course.instructor || course.semester) && (
-              <p className="mt-1.5 text-xs text-[#5B6B63] dark:text-[#A3B2AA]">
+              <p className="mt-1.5 text-xs text-[#52645B] dark:text-[#A3B2AA]">
                 {[course.instructor, course.semester].filter(Boolean).join(' · ')}
               </p>
-            )}
-
-            {course.isSample && (
-              <button
-                type="button"
-                disabled={savingSample}
-                onClick={async () => {
-                  setSavingSample(true);
-                  try {
-                    await onSaveSampleToAccount(course);
-                  } finally {
-                    setSavingSample(false);
-                  }
-                }}
-                className="mt-4 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#ECFDF5] dark:bg-[#192D23] hover:bg-[#D1FAE5] dark:hover:bg-[#1F3A2D] text-[#14532D] dark:text-[#A7F3D0] text-xs font-medium transition-colors"
-              >
-                <BookmarkPlus className="w-3.5 h-3.5" />
-                <span>{t(lang, 'saveToAccount')}</span>
-              </button>
             )}
           </div>
 
@@ -620,7 +601,7 @@ export function CourseDashboard({
                       onClick={() => setActiveTab('timeline')}
                       className="text-xs font-medium text-[#15803D] dark:text-[#86EFAC] hover:underline"
                     >
-                      {t(lang, 'quickOpen')}
+                      {t(lang, 'viewAllLink')}
                     </button>
                   </div>
 
@@ -688,7 +669,7 @@ export function CourseDashboard({
                       onClick={() => setActiveTab('checklist')}
                       className="text-xs font-medium text-[#15803D] dark:text-[#86EFAC] hover:underline"
                     >
-                      {t(lang, 'quickOpen')}
+                      {t(lang, 'viewAllLink')}
                     </button>
                   </div>
 

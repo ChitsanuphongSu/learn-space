@@ -820,21 +820,23 @@ export function PracticeWidget({
                 >
                   {t(lang, 'filterDueCards')} ({dueCount})
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDeckFilter('unmastered');
-                    setCardIdx(0);
-                    setIsFlipped(false);
-                  }}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
-                    deckFilter === 'unmastered'
-                      ? 'bg-white dark:bg-[#28302C] text-[#14261C] dark:text-[#F1F5F3] shadow-xs'
-                      : 'text-[#5B6B63] dark:text-[#9BA8A1]'
-                  }`}
-                >
-                  {t(lang, 'filterUnmastered')} ({flashcards.length - masteredCount})
-                </button>
+                {flashcards.length - masteredCount !== dueCount && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeckFilter('unmastered');
+                      setCardIdx(0);
+                      setIsFlipped(false);
+                    }}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                      deckFilter === 'unmastered'
+                        ? 'bg-white dark:bg-[#28302C] text-[#14261C] dark:text-[#F1F5F3] shadow-xs'
+                        : 'text-[#5B6B63] dark:text-[#9BA8A1]'
+                    }`}
+                  >
+                    {t(lang, 'filterUnmastered')} ({flashcards.length - masteredCount})
+                  </button>
+                )}
               </div>
 
               {activeCard && (
@@ -907,9 +909,10 @@ export function PracticeWidget({
                 >
                   {/* Front Face */}
                   <div
-                    className={`col-start-1 row-start-1 backface-hidden bg-white dark:bg-[#1B1E1D] border border-[#DCE7E1] dark:border-[#2B312E] rounded-2xl flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(20,38,28,0.03)] ${
+                    aria-hidden={isFlipped}
+                    className={`col-start-1 row-start-1 backface-hidden bg-white dark:bg-[#1B1E1D] border border-[#DCE7E1] dark:border-[#2B312E] rounded-2xl flex flex-col justify-between gap-4 shadow-[0_1px_3px_rgba(20,38,28,0.04)] transition-opacity duration-200 ${
                       focusMode ? 'min-h-[210px] sm:min-h-[260px] p-5 sm:p-8' : 'min-h-[260px] p-7 sm:p-8'
-                    }`}
+                    } ${isFlipped ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
                   >
                     <div className="flex items-center justify-between text-xs text-[#5B6B63] dark:text-[#9BA8A1]">
                       <span className="font-medium text-[#15803D] dark:text-[#86EFAC]">
@@ -935,9 +938,10 @@ export function PracticeWidget({
 
                   {/* Back Face */}
                   <div
-                    className={`col-start-1 row-start-1 backface-hidden rotate-y-180 bg-[#F4FBF7] dark:bg-[#17241D] border border-[#A7F3D0] dark:border-[#2D4D3B] rounded-2xl flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(20,38,28,0.03)] ${
+                    aria-hidden={!isFlipped}
+                    className={`col-start-1 row-start-1 backface-hidden rotate-y-180 bg-[#F4FBF7] dark:bg-[#17241D] border border-[#A7F3D0] dark:border-[#2D4D3B] rounded-2xl flex flex-col justify-between gap-4 shadow-[0_1px_3px_rgba(20,38,28,0.04)] transition-opacity duration-200 ${
                       focusMode ? 'min-h-[210px] sm:min-h-[260px] p-5 sm:p-8' : 'min-h-[260px] p-7 sm:p-8'
-                    }`}
+                    } ${isFlipped ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
                   >
                     <div className="flex items-center justify-between text-xs text-[#15803D] dark:text-[#86EFAC]">
                       <span className="font-medium">{t(lang, 'answerSide')}</span>

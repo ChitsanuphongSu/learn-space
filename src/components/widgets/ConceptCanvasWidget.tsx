@@ -523,14 +523,14 @@ export function ConceptCanvasWidget({
           <button
             type="button"
             onClick={() => handleSelectNode(node.id)}
-            className={`flex-1 text-left rounded-xl border px-4 py-3 transition-colors ${
+            className={`flex-1 text-left rounded-xl border px-3.5 py-2.5 transition-colors ${
               isSelected
                 ? 'bg-[#ECFDF5] dark:bg-[#182D22] border-[#15803D] dark:border-[#86EFAC]'
                 : isMatch
                 ? 'bg-[#F0FDF4] dark:bg-[#16261E] border-[#86EFAC] dark:border-[#2E5B43]'
                 : depth === 0
                 ? 'bg-[#F5FBF8] dark:bg-[#19211D] border-[#C8E4D5] dark:border-[#2C3E34] hover:border-[#15803D]'
-                : 'bg-white dark:bg-[#1A1E1C] border-[#DFE8E3] dark:border-[#2A322E] hover:border-[#86EFAC]'
+                : 'bg-transparent border-transparent hover:bg-[#F5FAF7] dark:hover:bg-[#1C2320]'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -546,13 +546,13 @@ export function ConceptCanvasWidget({
                 {node.label}
               </span>
               {kids.length > 0 && (
-                <span className="text-xs font-mono-num text-[#5B6B63] dark:text-[#A3B2AA] shrink-0">
+                <span className="text-xs font-mono-num text-[#52645B] dark:text-[#A3B2AA] shrink-0">
                   {kids.length}
                 </span>
               )}
             </div>
             {depth <= 1 && node.summary && (
-              <p className="mt-1 text-xs text-[#5B6B63] dark:text-[#A3B2AA] line-clamp-1">
+              <p className="mt-1 text-xs text-[#4A5C53] dark:text-[#A3B2AA] line-clamp-2 leading-relaxed">
                 {node.summary}
               </p>
             )}
@@ -560,7 +560,7 @@ export function ConceptCanvasWidget({
         </div>
 
         {kids.length > 0 && !isCollapsed && (
-          <div className="ml-5 pl-5 mt-2.5 space-y-2.5 border-l border-[#D5E4DC] dark:border-[#2B3731]">
+          <div className="ml-5 pl-4 mt-1.5 space-y-1 border-l border-[#D5E4DC] dark:border-[#2B3731]">
             {kids.map((child) => renderBranch(child, depth + 1))}
           </div>
         )}

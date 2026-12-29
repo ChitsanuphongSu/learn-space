@@ -18,8 +18,8 @@ export function TopBar({
   onOpenWizard,
 }: TopBarProps) {
   return (
-    <header className="sticky top-0 z-30 bg-white/90 dark:bg-[#121212]/90 backdrop-blur-md border-b border-[#E2EAE6] dark:border-[#262C29]">
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+    <header className="sticky top-0 z-30 bg-white/92 dark:bg-[#111413]/92 backdrop-blur-md border-b border-[#E2EAE6] dark:border-[#232A27]">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-6">
         {/* Zone 1: Bespoke brand mark + wordmark */}
         <button
           type="button"

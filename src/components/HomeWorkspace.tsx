@@ -58,49 +58,59 @@ function CourseCardMotif({ tone }: { tone: ThemeTone }) {
 
   return (
     <div
-      className={`h-24 w-full rounded-xl ${colors.bannerBg} overflow-hidden relative flex items-center justify-end pr-4`}
+      className={`h-24 w-full rounded-xl ${colors.bannerBg} overflow-hidden relative flex items-center justify-end`}
     >
-      <svg
-        viewBox="0 0 220 96"
-        className="w-full h-full opacity-90 dark:opacity-60"
-        aria-hidden="true"
-      >
-        <circle cx="172" cy="48" r="36" fill={colors.fill} fillOpacity="0.58" />
-        <circle
-          cx="132"
-          cy="72"
-          r="24"
-          fill="none"
-          stroke={colors.stroke}
-          strokeWidth="1.25"
-          strokeOpacity="0.45"
-        />
-        <path
-          d="M24 72 C 62 72, 74 26, 118 26 C 152 26, 168 58, 206 46"
-          fill="none"
-          stroke={colors.stroke}
-          strokeWidth="1.5"
-          strokeOpacity="0.55"
-        />
-        <line
-          x1="24"
-          y1="24"
-          x2="86"
-          y2="24"
-          stroke={colors.stroke}
-          strokeWidth="1.2"
-          strokeOpacity="0.32"
-        />
-        <line
-          x1="24"
-          y1="36"
-          x2="64"
-          y2="36"
-          stroke={colors.stroke}
-          strokeWidth="1.2"
-          strokeOpacity="0.24"
-        />
-      </svg>
+      {tone === 'sage' && (
+        /* Algorithmic Graph Constellation Motif */
+        <svg viewBox="0 0 240 96" className="w-full h-full opacity-90 dark:opacity-65" aria-hidden="true">
+          <path d="M26 70 L78 30 L138 56 L192 24 L218 64" fill="none" stroke={colors.stroke} strokeWidth="1.25" strokeOpacity="0.45" />
+          <path d="M78 30 L114 78 L192 24" fill="none" stroke={colors.stroke} strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.35" />
+          <circle cx="26" cy="70" r="4" fill={colors.stroke} fillOpacity="0.55" />
+          <circle cx="78" cy="30" r="6" fill={colors.fill} stroke={colors.stroke} strokeWidth="1.5" />
+          <circle cx="138" cy="56" r="5" fill={colors.stroke} fillOpacity="0.6" />
+          <circle cx="192" cy="24" r="8" fill={colors.fill} stroke={colors.stroke} strokeWidth="1.5" />
+          <circle cx="114" cy="78" r="3.5" fill={colors.stroke} fillOpacity="0.4" />
+          <circle cx="218" cy="64" r="4" fill={colors.stroke} fillOpacity="0.45" />
+          <line x1="20" y1="22" x2="54" y2="22" stroke={colors.stroke} strokeWidth="1.2" strokeOpacity="0.28" />
+          <line x1="20" y1="32" x2="42" y2="32" stroke={colors.stroke} strokeWidth="1.2" strokeOpacity="0.2" />
+        </svg>
+      )}
+
+      {tone === 'mint' && (
+        /* Molecular Orbital & Helix Motif */
+        <svg viewBox="0 0 240 96" className="w-full h-full opacity-90 dark:opacity-65" aria-hidden="true">
+          <ellipse cx="176" cy="48" rx="44" ry="20" transform="rotate(-22 176 48)" fill="none" stroke={colors.stroke} strokeWidth="1.25" strokeOpacity="0.42" />
+          <ellipse cx="176" cy="48" rx="44" ry="20" transform="rotate(28 176 48)" fill="none" stroke={colors.stroke} strokeWidth="1.25" strokeOpacity="0.34" />
+          <circle cx="176" cy="48" r="14" fill={colors.fill} fillOpacity="0.72" />
+          <circle cx="176" cy="48" r="5" fill={colors.stroke} fillOpacity="0.75" />
+          <circle cx="138" cy="34" r="3.5" fill={colors.stroke} fillOpacity="0.55" />
+          <circle cx="212" cy="64" r="3.5" fill={colors.stroke} fillOpacity="0.55" />
+          <path d="M24 62 Q 52 34, 80 62 T 124 62" fill="none" stroke={colors.stroke} strokeWidth="1.2" strokeOpacity="0.35" />
+        </svg>
+      )}
+
+      {tone === 'forest' && (
+        /* Editorial Architectural Columns Motif */
+        <svg viewBox="0 0 240 96" className="w-full h-full opacity-90 dark:opacity-65" aria-hidden="true">
+          <rect x="132" y="42" width="18" height="44" rx="4" fill={colors.fill} fillOpacity="0.8" />
+          <rect x="158" y="26" width="18" height="60" rx="4" fill={colors.fill} stroke={colors.stroke} strokeWidth="1.2" strokeOpacity="0.45" />
+          <rect x="184" y="16" width="18" height="70" rx="4" fill={colors.fill} fillOpacity="0.9" />
+          <path d="M24 72 L78 52 L114 60 L166 28" fill="none" stroke={colors.stroke} strokeWidth="1.4" strokeOpacity="0.5" />
+          <circle cx="78" cy="52" r="3.5" fill={colors.stroke} fillOpacity="0.6" />
+          <circle cx="166" cy="28" r="4" fill={colors.stroke} fillOpacity="0.75" />
+        </svg>
+      )}
+
+      {tone === 'moss' && (
+        /* Geometric Compass Arcs Motif */
+        <svg viewBox="0 0 240 96" className="w-full h-full opacity-90 dark:opacity-65" aria-hidden="true">
+          <circle cx="184" cy="48" r="38" fill={colors.fill} fillOpacity="0.45" />
+          <circle cx="184" cy="48" r="24" fill="none" stroke={colors.stroke} strokeWidth="1.25" strokeOpacity="0.5" />
+          <circle cx="184" cy="48" r="10" fill="none" stroke={colors.stroke} strokeWidth="1.25" strokeDasharray="3 3" strokeOpacity="0.55" />
+          <path d="M24 76 A 64 64 0 0 1 116 24" fill="none" stroke={colors.stroke} strokeWidth="1.25" strokeOpacity="0.4" />
+          <line x1="24" y1="76" x2="184" y2="48" stroke={colors.stroke} strokeWidth="1" strokeOpacity="0.28" />
+        </svg>
+      )}
     </div>
   );
 }
@@ -655,10 +665,10 @@ export function HomeWorkspace({
                       <button
                         type="button"
                         onClick={() => setDigestTab('deadlines')}
-                        className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg transition-colors truncate tabular-nums text-center ${
+                        className={`px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium rounded-lg transition-colors whitespace-nowrap tabular-nums text-center ${
                           digestTab === 'deadlines'
-                            ? 'bg-white dark:bg-[#262F2A] text-[#14261C] dark:text-[#F1F5F3] shadow-xs'
-                            : 'text-[#5B6B63] dark:text-[#A3B2AA]'
+                            ? 'bg-white dark:bg-[#23392D] text-[#14261C] dark:text-[#ECFDF5] shadow-xs'
+                            : 'text-[#52645B] dark:text-[#A3B2AA] hover:text-[#14261C] dark:hover:text-[#F1F5F3]'
                         }`}
                       >
                         {t(lang, 'digestExamsTab')} ({upcomingDeadlines.length})
@@ -666,10 +676,10 @@ export function HomeWorkspace({
                       <button
                         type="button"
                         onClick={() => setDigestTab('tasks')}
-                        className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg transition-colors truncate tabular-nums text-center ${
+                        className={`px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium rounded-lg transition-colors whitespace-nowrap tabular-nums text-center ${
                           digestTab === 'tasks'
-                            ? 'bg-white dark:bg-[#262F2A] text-[#14261C] dark:text-[#F1F5F3] shadow-xs'
-                            : 'text-[#5B6B63] dark:text-[#A3B2AA]'
+                            ? 'bg-white dark:bg-[#23392D] text-[#14261C] dark:text-[#ECFDF5] shadow-xs'
+                            : 'text-[#52645B] dark:text-[#A3B2AA] hover:text-[#14261C] dark:hover:text-[#F1F5F3]'
                         }`}
                       >
                         {t(lang, 'digestTasksTab')} ({pendingTasks.length})
@@ -677,10 +687,10 @@ export function HomeWorkspace({
                       <button
                         type="button"
                         onClick={() => setDigestTab('dueCards')}
-                        className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg transition-colors truncate tabular-nums text-center ${
+                        className={`px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium rounded-lg transition-colors whitespace-nowrap tabular-nums text-center ${
                           digestTab === 'dueCards'
-                            ? 'bg-white dark:bg-[#262F2A] text-[#14261C] dark:text-[#F1F5F3] shadow-xs'
-                            : 'text-[#5B6B63] dark:text-[#A3B2AA]'
+                            ? 'bg-white dark:bg-[#23392D] text-[#14261C] dark:text-[#ECFDF5] shadow-xs'
+                            : 'text-[#52645B] dark:text-[#A3B2AA] hover:text-[#14261C] dark:hover:text-[#F1F5F3]'
                         }`}
                       >
                         {t(lang, 'digestDueCardsTab')} ({totalDueCards})
@@ -913,7 +923,11 @@ export function HomeWorkspace({
               </div>
 
               {visibleUserCourses.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div
+                  className={`grid grid-cols-1 md:grid-cols-2 ${
+                    visibleUserCourses.length >= 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'
+                  } gap-5`}
+                >
                   {visibleUserCourses.map((course) => renderCourseCard(course, false))}
                 </div>
               )}
@@ -927,9 +941,13 @@ export function HomeWorkspace({
                 <h2 className="text-lg font-semibold text-[#14261C] dark:text-[#F1F5F3]">
                   {t(lang, 'sampleCourses')}
                 </h2>
-                <p className="text-xs text-[#5B6B63] dark:text-[#A3B2AA]">{t(lang, 'sampleNote')}</p>
+                <p className="text-xs text-[#52645B] dark:text-[#A3B2AA]">{t(lang, 'sampleNote')}</p>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div
+                className={`grid grid-cols-1 md:grid-cols-2 ${
+                  visibleSampleCourses.length >= 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'
+                } gap-5`}
+              >
                 {visibleSampleCourses.map((course) => renderCourseCard(course, true))}
               </div>
             </section>
