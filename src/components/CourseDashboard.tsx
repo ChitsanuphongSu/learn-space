@@ -34,6 +34,7 @@ import type {
 } from '../types';
 import { t } from '../i18n/translations';
 import { COURSE_TONE_LIST, getCourseToneLabel, getCourseToneStyle } from '../lib/courseTones';
+import { ConfirmDialog } from './ConfirmDialog';
 import {
   type GradeScalePreset,
   computeLetterGrade,
@@ -125,6 +126,24 @@ export function CourseDashboard({
   const [editCredits, setEditCredits] = useState(String(course.credits));
   const [editTone, setEditTone] = useState<ThemeTone>(course.themeTone);
   const [savingMeta, setSavingMeta] = useState(false);
+  const [confirmDiscardMeta, setConfirmDiscardMeta] = useState(false);
+
+  const isEditMetaDirty =
+    editCode !== course.code ||
+    editTitle !== course.title ||
+    editInstructor !== course.instructor ||
+    editSemester !== course.semester ||
+    editCredits !== String(course.credits) ||
+    editTone !== course.themeTone;
+
+  const requestCloseEditModal = () => {
+    if (savingMeta) return;
+    if (isEditMetaDirty) {
+      setConfirmDiscardMeta(true);
+    } else {
+      setEditOpen(false);
+    }
+  };
 
   useEffect(() => {
     setEditCode(course.code);
@@ -133,16 +152,23 @@ export function CourseDashboard({
     setEditSemester(course.semester);
     setEditCredits(String(course.credits));
     setEditTone(course.themeTone);
+    setConfirmDiscardMeta(false);
   }, [course]);
 
   useEffect(() => {
     if (!editOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !savingMeta) setEditOpen(false);
+      if (e.key === 'Escape' && !savingMeta && !confirmDiscardMeta) {
+        if (isEditMetaDirty) {
+          setConfirmDiscardMeta(true);
+        } else {
+          setEditOpen(false);
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editOpen, savingMeta]);
+  }, [editOpen, savingMeta, confirmDiscardMeta, isEditMetaDirty]);
 
   useEffect(() => {
     setScalePreset(loadGradeScalePreset(course.id));
@@ -829,6 +855,7 @@ export function CourseDashboard({
                 scalePreset={scalePreset}
                 onChangeScalePreset={handleChangeScalePreset}
                 onChangeGrades={onUpdateGrades}
+                onNotifyUndo={onNotifyUndo}
                 onSyncSyllabus={onOpenSyncSyllabus}
               />
             )}
@@ -869,7 +896,7 @@ export function CourseDashboard({
       {editOpen && (
         <div
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !savingMeta) setEditOpen(false);
+            if (e.target === e.currentTarget && !confirmDiscardMeta) requestCloseEditModal();
           }}
           role="dialog"
           aria-modal="true"
@@ -880,17 +907,24 @@ export function CourseDashboard({
             onSubmit={handleSaveMetadata}
             className="w-full max-w-lg bg-white dark:bg-[#1B1E1D] border border-[#E2EAE6] dark:border-[#2B312E] rounded-2xl overflow-hidden"
           >
-            <div className="px-6 py-4 border-b border-[#EDF2EF] dark:border-[#262C29] flex items-center justify-between">
-              <h2
-                id="edit-course-title"
-                className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]"
-              >
-                {t(lang, 'editCourseInfo')}
-              </h2>
+            <div className="px-6 py-4 border-b border-[#EDF2EF] dark:border-[#262C29] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <h2
+                  id="edit-course-title"
+                  className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]"
+                >
+                  {t(lang, 'editCourseInfo')}
+                </h2>
+                {isEditMetaDirty && (
+                  <span className="px-2 py-0.5 rounded-md bg-[#FFFBEB] dark:bg-[#261F14] border border-[#FDE68A] dark:border-[#4A3B20] text-[11px] font-medium text-[#B45309] dark:text-[#FCD34D]">
+                    {t(lang, 'statusEditingMode')}
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
                 disabled={savingMeta}
-                onClick={() => setEditOpen(false)}
+                onClick={requestCloseEditModal}
                 className="p-1.5 rounded-lg text-[#5B6B63] dark:text-[#9BA8A1] hover:bg-[#F3F7F5] dark:hover:bg-[#252B28]"
               >
                 <X className="w-4 h-4" />
@@ -996,7 +1030,7 @@ export function CourseDashboard({
               <button
                 type="button"
                 disabled={savingMeta}
-                onClick={() => setEditOpen(false)}
+                onClick={requestCloseEditModal}
                 className="px-3.5 py-2 rounded-xl text-sm font-medium text-[#4B5B53] dark:text-[#9BA8A1] hover:bg-[#ECF2EE] dark:hover:bg-[#232926]"
               >
                 {t(lang, 'cancelBtn')}
@@ -1012,6 +1046,26 @@ export function CourseDashboard({
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={confirmDiscardMeta}
+        title={t(lang, 'confirmDiscardEditTitle')}
+        description={t(lang, 'confirmDiscardEditDesc')}
+        confirmLabel={t(lang, 'confirmCancelActionBtn')}
+        cancelLabel={t(lang, 'confirmStayBtn')}
+        tone="warning"
+        onCancel={() => setConfirmDiscardMeta(false)}
+        onConfirm={() => {
+          setConfirmDiscardMeta(false);
+          setEditCode(course.code);
+          setEditTitle(course.title);
+          setEditInstructor(course.instructor);
+          setEditSemester(course.semester);
+          setEditCredits(String(course.credits));
+          setEditTone(course.themeTone);
+          setEditOpen(false);
+        }}
+      />
     </div>
   );
 }

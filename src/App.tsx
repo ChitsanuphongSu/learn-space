@@ -20,8 +20,8 @@ import {
 import { getSampleCourses } from './data/sampleCourses';
 import { t } from './i18n/translations';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { TopBar } from './components/TopBar';
-import { WorkspaceToolbar } from './components/WorkspaceToolbar';
+import { TopBar, type HomeNavSection } from './components/TopBar';
+import { WorkspaceToolbar, type SyncIndicatorState } from './components/WorkspaceToolbar';
 import { HomeWorkspace } from './components/HomeWorkspace';
 import { LandingPage } from './components/LandingPage';
 import type { CourseMetadataUpdate } from './components/CourseDashboard';
@@ -158,6 +158,9 @@ function LearnSpaceApp() {
   const [activeIsSample, setActiveIsSample] = useState(initialNav.isSample);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialNav.tab);
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeHomeSection, setActiveHomeSection] = useState<HomeNavSection>('workspace');
+  const [syncState, setSyncState] = useState<SyncIndicatorState>('saved');
+  const scrollSpyLockUntilRef = useRef<number>(0);
 
   const userCoursesRef = useRef<Course[]>(userCourses);
   userCoursesRef.current = userCourses;
@@ -219,11 +222,15 @@ function LearnSpaceApp() {
       window.clearTimeout(entry.timerId);
       delete pendingWritesRef.current[key];
     }
+    if (Object.keys(pendingWritesRef.current).length === 0) {
+      setSyncState((prev) => (prev === 'saving' ? 'saved' : prev));
+    }
   };
 
   const flushAllPendingWrites = (): Promise<PromiseSettledResult<void>[]> => {
     const entries = Object.entries(pendingWritesRef.current);
     if (entries.length === 0) return Promise.resolve([]);
+    setSyncState('saving');
     const promises: Promise<void>[] = [];
     for (const [key, entry] of entries) {
       window.clearTimeout(entry.timerId);
@@ -231,10 +238,16 @@ function LearnSpaceApp() {
       promises.push(
         entry.flush().catch((err) => {
           console.error('Flushed cloud save failed:', err);
+          setSyncState('error');
         })
       );
     }
-    return Promise.allSettled(promises);
+    return Promise.allSettled(promises).then((res) => {
+      if (Object.keys(pendingWritesRef.current).length === 0) {
+        setSyncState((prev) => (prev === 'error' ? 'error' : 'saved'));
+      }
+      return res;
+    });
   };
 
   // Apply light/dark theme class to <html>
@@ -438,23 +451,38 @@ function LearnSpaceApp() {
     if (pendingWritesRef.current[key]) {
       window.clearTimeout(pendingWritesRef.current[key].timerId);
     }
+    setSyncState('saving');
     const timerId = window.setTimeout(() => {
       delete pendingWritesRef.current[key];
-      void flush().catch((err) => {
-        console.error('Debounced save failed:', err);
-        showToast(t(langRef.current, 'cloudSaveErrorToast'), 'err');
-      });
-    }, 1000);
+      void flush()
+        .then(() => {
+          if (Object.keys(pendingWritesRef.current).length === 0) {
+            setSyncState('saved');
+          }
+        })
+        .catch((err) => {
+          console.error('Debounced save failed:', err);
+          setSyncState('error');
+          showToast(t(langRef.current, 'cloudSaveErrorToast'), 'err');
+        });
+    }, 900);
     pendingWritesRef.current[key] = { timerId, courseId, flush };
   };
 
   const handleCreateCourse = async (newCourse: Course) => {
     if (user) {
-      const saved = await createCourseInFirestore(user.uid, newCourse);
-      const next = [saved, ...userCoursesRef.current];
-      userCoursesRef.current = next;
-      setUserCourses(next);
-      navigateToCourse(saved, 'overview', 'push');
+      setSyncState('saving');
+      try {
+        const saved = await createCourseInFirestore(user.uid, newCourse);
+        const next = [saved, ...userCoursesRef.current];
+        userCoursesRef.current = next;
+        setUserCourses(next);
+        setSyncState('saved');
+        navigateToCourse(saved, 'overview', 'push');
+      } catch (err) {
+        setSyncState('error');
+        throw err;
+      }
     } else {
       const next = [newCourse, ...userCoursesRef.current];
       userCoursesRef.current = next;
@@ -493,6 +521,8 @@ function LearnSpaceApp() {
   const handleDeleteCourse = async (courseId: string) => {
     cancelPendingWritesForCourse(courseId);
     const previousCourses = userCoursesRef.current;
+    const deletedIndex = previousCourses.findIndex((c) => c.id === courseId);
+    const deletedCourse = deletedIndex >= 0 ? previousCourses[deletedIndex] : null;
     const nextCourses = previousCourses.filter((c) => c.id !== courseId);
     userCoursesRef.current = nextCourses;
     setUserCourses(nextCourses);
@@ -502,14 +532,44 @@ function LearnSpaceApp() {
     }
 
     if (user) {
+      setSyncState('saving');
       try {
         await deleteCourseFromFirestore(user.uid, courseId);
+        setSyncState('saved');
       } catch (err) {
         console.error('Delete failed:', err);
         userCoursesRef.current = previousCourses;
         setUserCourses(previousCourses);
+        setSyncState('error');
         showToast(t(langRef.current, 'cloudDeleteErrorToast'), 'err');
+        return;
       }
+    }
+
+    if (deletedCourse) {
+      const currentUid = user?.uid || null;
+      handleNotifyUndo(
+        t(langRef.current, 'courseDeletedUndoToast', {
+          code: deletedCourse.code || deletedCourse.title,
+        }),
+        () => {
+          const base = userCoursesRef.current.filter((c) => c.id !== deletedCourse.id);
+          const restoredList = [...base];
+          restoredList.splice(Math.min(deletedIndex, restoredList.length), 0, deletedCourse);
+          userCoursesRef.current = restoredList;
+          setUserCourses(restoredList);
+          if (currentUid) {
+            setSyncState('saving');
+            void createCourseInFirestore(currentUid, deletedCourse)
+              .then(() => setSyncState('saved'))
+              .catch((restoreErr) => {
+                console.error('Undo course restore failed:', restoreErr);
+                setSyncState('error');
+                showToast(t(langRef.current, 'cloudSaveErrorToast'), 'err');
+              });
+          }
+        }
+      );
     }
   };
 
@@ -628,14 +688,39 @@ function LearnSpaceApp() {
   const handleUpdateMetadata = async (meta: CourseMetadataUpdate) => {
     if (!activeCourse) return;
     const courseId = activeCourse.id;
+    const prevMeta: CourseMetadataUpdate = {
+      code: activeCourse.code,
+      title: activeCourse.title,
+      instructor: activeCourse.instructor,
+      semester: activeCourse.semester,
+      credits: activeCourse.credits,
+      themeTone: activeCourse.themeTone,
+    };
     mutateActiveCourse((c) => ({ ...c, ...meta }));
     if (user && !activeIsSample) {
-      await updateCourseMetadataInFirestore(user.uid, courseId, meta);
+      setSyncState('saving');
+      try {
+        await updateCourseMetadataInFirestore(user.uid, courseId, meta);
+        setSyncState('saved');
+      } catch (err) {
+        setSyncState('error');
+        throw err;
+      }
     }
-    showToast(t(lang, 'courseUpdatedToast'));
+    const uid = user && !activeIsSample ? user.uid : null;
+    handleNotifyUndo(t(lang, 'courseUpdatedToast'), () => {
+      mutateActiveCourse((c) => ({ ...c, ...prevMeta }));
+      if (uid) {
+        setSyncState('saving');
+        void updateCourseMetadataInFirestore(uid, courseId, prevMeta)
+          .then(() => setSyncState('saved'))
+          .catch(() => setSyncState('error'));
+      }
+    });
   };
 
   const handleCompleteSyncSyllabus = async (merged: Course) => {
+    const previousCourse = activeCourse;
     cancelPendingWritesForCourse(merged.id, [
       `timeline-${merged.id}`,
       `tasks-${merged.id}`,
@@ -643,18 +728,59 @@ function LearnSpaceApp() {
     ]);
     mutateActiveCourse(() => merged);
     if (user && !activeIsSample) {
-      await updateCourseSyllabusInFirestore(user.uid, merged.id, merged);
+      setSyncState('saving');
+      try {
+        await updateCourseSyllabusInFirestore(user.uid, merged.id, merged);
+        setSyncState('saved');
+      } catch (err) {
+        setSyncState('error');
+        throw err;
+      }
     }
-    showToast(t(lang, 'syllabusSyncedToast'));
+    if (previousCourse) {
+      const uid = user && !activeIsSample ? user.uid : null;
+      handleNotifyUndo(t(lang, 'syllabusSyncedToast'), () => {
+        mutateActiveCourse(() => previousCourse);
+        if (uid) {
+          setSyncState('saving');
+          void updateCourseSyllabusInFirestore(uid, previousCourse.id, previousCourse)
+            .then(() => setSyncState('saved'))
+            .catch(() => setSyncState('error'));
+        }
+      });
+    } else {
+      showToast(t(lang, 'syllabusSyncedToast'));
+    }
   };
 
   const handleCompleteAddMaterial = async (merged: Course) => {
+    const previousCourse = activeCourse;
     cancelPendingWritesForCourse(merged.id, [`cards-${merged.id}`, `materials-${merged.id}`]);
     mutateActiveCourse(() => merged);
     if (user && !activeIsSample) {
-      await updateCourseMaterialsInFirestore(user.uid, merged.id, merged);
+      setSyncState('saving');
+      try {
+        await updateCourseMaterialsInFirestore(user.uid, merged.id, merged);
+        setSyncState('saved');
+      } catch (err) {
+        setSyncState('error');
+        throw err;
+      }
     }
-    showToast(t(lang, 'materialsAddedToast'));
+    if (previousCourse) {
+      const uid = user && !activeIsSample ? user.uid : null;
+      handleNotifyUndo(t(lang, 'materialsAddedToast'), () => {
+        mutateActiveCourse(() => previousCourse);
+        if (uid) {
+          setSyncState('saving');
+          void updateCourseMaterialsInFirestore(uid, previousCourse.id, previousCourse)
+            .then(() => setSyncState('saved'))
+            .catch(() => setSyncState('error'));
+        }
+      });
+    } else {
+      showToast(t(lang, 'materialsAddedToast'));
+    }
   };
 
   const openWizard = (mode: WizardMode, file?: File | null) => {
@@ -663,15 +789,35 @@ function LearnSpaceApp() {
     setWizardOpen(true);
   };
 
-  const handleJumpToSection = (sectionId: string) => {
+  const handleSelectNavSection = (section: HomeNavSection) => {
+    setActiveHomeSection(section);
+    scrollSpyLockUntilRef.current = Date.now() + 750;
+    const sectionId =
+      section === 'courses'
+        ? 'my-courses'
+        : section === 'roadmap'
+        ? 'how-it-works'
+        : 'workspace-top';
+
+    const scrollTarget = () => {
+      if (section === 'workspace') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+      }
+    };
+
     if (activeCourseId) {
       navigateHome('push');
-      window.setTimeout(() => {
-        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
+      window.setTimeout(scrollTarget, 70);
     } else {
-      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+      scrollTarget();
     }
+  };
+
+  const handleScrollSpyChange = (nextSection: HomeNavSection) => {
+    if (Date.now() < scrollSpyLockUntilRef.current) return;
+    setActiveHomeSection((prev) => (prev === nextSection ? prev : nextSection));
   };
 
   const isResolvingDeepLink = !workspaceLoaded && Boolean(activeCourseId) && !activeCourse;
@@ -697,9 +843,10 @@ function LearnSpaceApp() {
         <>
           <TopBar
             lang={lang}
-            activeCourseTitle={activeCourse?.title || null}
-            onGoHome={() => navigateHome('push')}
-            onJumpToSection={handleJumpToSection}
+            activeCourseCode={activeCourse?.code || activeCourse?.title || null}
+            activeSection={activeHomeSection}
+            userCoursesCount={userCourses.length}
+            onSelectSection={handleSelectNavSection}
             onOpenWizard={() => openWizard('create', null)}
           />
 
@@ -708,12 +855,15 @@ function LearnSpaceApp() {
             theme={theme}
             user={user}
             authLoading={!authReady}
+            syncState={syncState}
             activeCourse={activeCourse}
+            activeTab={activeTab}
             userCourses={userCourses}
             sampleCourses={sampleCourses}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             onSelectCourse={(course) => navigateToCourse(course, 'overview', 'push')}
+            onChangeTab={handleChangeTab}
             onBackToHome={() => navigateHome('push')}
             onToggleLanguage={handleToggleLanguage}
             onToggleTheme={handleToggleTheme}
@@ -767,6 +917,7 @@ function LearnSpaceApp() {
               onClearSearch={() => setSearchQuery('')}
               userCourses={userCourses}
               sampleCourses={sampleCourses}
+              onActiveSectionChange={handleScrollSpyChange}
               onSelectCourse={(course, initialTab) =>
                 navigateToCourse(course, initialTab || 'overview', 'push')
               }

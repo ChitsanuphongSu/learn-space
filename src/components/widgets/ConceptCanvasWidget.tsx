@@ -17,6 +17,7 @@ import {
 import type { ConceptNode, Language } from '../../types';
 import { t } from '../../i18n/translations';
 import { downloadConceptMarkdown } from '../../lib/conceptExport';
+import { ConfirmDialog } from '../ConfirmDialog';
 
 interface ConceptCanvasWidgetProps {
   courseCode: string;
@@ -47,6 +48,7 @@ export function ConceptCanvasWidget({
   const [draftLabel, setDraftLabel] = useState('');
   const [draftSummary, setDraftSummary] = useState('');
   const [draftKeyPoints, setDraftKeyPoints] = useState('');
+  const [confirmState, setConfirmState] = useState<'none' | 'discard-node' | 'delete-branch'>('none');
 
   const nodeMap = useMemo(() => {
     const map = new Map<string, ConceptNode>();
@@ -156,6 +158,30 @@ export function ConceptCanvasWidget({
 
   const closeEditor = () => {
     setEditorMode('closed');
+    setConfirmState('none');
+  };
+
+  const requestCloseEditor = () => {
+    if (editorMode === 'edit' && selectedNode) {
+      const dirty =
+        draftLabel !== selectedNode.label ||
+        draftSummary !== (selectedNode.summary || '') ||
+        draftKeyPoints !== (selectedNode.keyPoints || []).join('\n');
+      if (dirty) {
+        setConfirmState('discard-node');
+        return;
+      }
+    } else if (editorMode === 'add-root' || editorMode === 'add-child') {
+      const dirty =
+        draftLabel.trim().length > 0 ||
+        draftSummary.trim().length > 0 ||
+        draftKeyPoints.trim().length > 0;
+      if (dirty) {
+        setConfirmState('discard-node');
+        return;
+      }
+    }
+    closeEditor();
   };
 
   const handleSaveNodeForm = (e: React.FormEvent) => {
@@ -203,7 +229,21 @@ export function ConceptCanvasWidget({
     closeEditor();
   };
 
-  const handleDeleteSelectedNode = () => {
+  const countSubtreeDescendants = (rootId: string): number => {
+    let count = 0;
+    const queue = [...(childrenMap.get(rootId) || [])];
+    const visited = new Set<string>();
+    while (queue.length > 0) {
+      const curr = queue.shift()!;
+      if (visited.has(curr.id)) continue;
+      visited.add(curr.id);
+      count++;
+      (childrenMap.get(curr.id) || []).forEach((k) => queue.push(k));
+    }
+    return count;
+  };
+
+  const performDeleteSelectedNode = () => {
     if (!selectedNode) return;
     const previousNodes = nodes;
     const toRemove = new Set<string>();
@@ -229,6 +269,16 @@ export function ConceptCanvasWidget({
     onNotifyUndo?.(t(lang, 'nodeDeletedToast'), () => onChangeNodes(previousNodes));
   };
 
+  const handleDeleteSelectedNode = () => {
+    if (!selectedNode) return;
+    const descendantCount = countSubtreeDescendants(selectedNode.id);
+    if (descendantCount > 0) {
+      setConfirmState('delete-branch');
+      return;
+    }
+    performDeleteSelectedNode();
+  };
+
   const handleExportMarkdown = () => {
     const ok = downloadConceptMarkdown(courseCode, courseTitle, nodes, lang);
     if (ok) {
@@ -238,18 +288,23 @@ export function ConceptCanvasWidget({
 
   const renderNodeEditorForm = (showHeaderClose = true) => (
     <form onSubmit={handleSaveNodeForm} className="space-y-3.5">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-[#14261C] dark:text-[#F1F5F3]">
-          {editorMode === 'edit'
-            ? t(lang, 'editNodeBtn')
-            : editorMode === 'add-child'
-            ? t(lang, 'addChildNodeBtn')
-            : t(lang, 'addRootNodeBtn')}
-        </h3>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-semibold text-[#14261C] dark:text-[#F1F5F3]">
+            {editorMode === 'edit'
+              ? t(lang, 'editNodeBtn')
+              : editorMode === 'add-child'
+              ? t(lang, 'addChildNodeBtn')
+              : t(lang, 'addRootNodeBtn')}
+          </h3>
+          <span className="px-2 py-0.5 rounded-md bg-[#FFFBEB] dark:bg-[#261F14] border border-[#FDE68A] dark:border-[#4A3B20] text-[10px] font-medium text-[#B45309] dark:text-[#FCD34D]">
+            {t(lang, 'statusEditingMode')}
+          </span>
+        </div>
         {showHeaderClose && (
           <button
             type="button"
-            onClick={closeEditor}
+            onClick={requestCloseEditor}
             aria-label={t(lang, 'cancelBtn')}
             className="p-1 rounded-lg text-[#5B6B63] dark:text-[#A3B2AA] hover:bg-[#F3F7F5] dark:hover:bg-[#242B27]"
           >
@@ -303,7 +358,7 @@ export function ConceptCanvasWidget({
       <div className="flex items-center justify-end gap-2 pt-1">
         <button
           type="button"
-          onClick={closeEditor}
+          onClick={requestCloseEditor}
           className="px-3 py-1.5 rounded-xl text-xs font-medium text-[#5B6B63] dark:text-[#A3B2AA] hover:bg-[#EEF4F0] dark:hover:bg-[#242B27]"
         >
           {t(lang, 'cancelBtn')}
@@ -360,6 +415,17 @@ export function ConceptCanvasWidget({
             </button>
           </div>
         </div>
+
+        <ConfirmDialog
+          isOpen={confirmState === 'discard-node'}
+          title={t(lang, 'confirmDiscardEditTitle')}
+          description={t(lang, 'confirmDiscardEditDesc')}
+          confirmLabel={t(lang, 'confirmCancelActionBtn')}
+          cancelLabel={t(lang, 'confirmStayBtn')}
+          tone="warning"
+          onCancel={() => setConfirmState('none')}
+          onConfirm={closeEditor}
+        />
       </section>
     );
   }
@@ -803,6 +869,40 @@ export function ConceptCanvasWidget({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={confirmState !== 'none'}
+        title={
+          confirmState === 'delete-branch'
+            ? t(lang, 'confirmDeleteNodeWithChildrenTitle', {
+                label: selectedNode?.label || '',
+                count: selectedNode ? countSubtreeDescendants(selectedNode.id) : 0,
+              })
+            : t(lang, 'confirmDiscardEditTitle')
+        }
+        description={
+          confirmState === 'delete-branch'
+            ? t(lang, 'confirmDeleteNodeWithChildrenDesc')
+            : t(lang, 'confirmDiscardEditDesc')
+        }
+        confirmLabel={
+          confirmState === 'delete-branch'
+            ? t(lang, 'deleteNodeBtn')
+            : t(lang, 'confirmCancelActionBtn')
+        }
+        cancelLabel={t(lang, 'confirmStayBtn')}
+        tone={confirmState === 'delete-branch' ? 'danger' : 'warning'}
+        onCancel={() => setConfirmState('none')}
+        onConfirm={() => {
+          const action = confirmState;
+          setConfirmState('none');
+          if (action === 'delete-branch') {
+            performDeleteSelectedNode();
+          } else {
+            closeEditor();
+          }
+        }}
+      />
     </section>
   );
 }

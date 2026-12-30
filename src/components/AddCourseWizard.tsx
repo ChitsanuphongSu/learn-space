@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { Course, Language, ThemeTone } from '../types';
 import { t } from '../i18n/translations';
+import { ConfirmDialog } from './ConfirmDialog';
 
 export type WizardMode = 'create' | 'sync-syllabus' | 'add-material';
 
@@ -86,6 +87,7 @@ export function AddCourseWizard({
   const [elapsedSec, setElapsedSec] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [titleHighlight, setTitleHighlight] = useState(false);
+  const [confirmKind, setConfirmKind] = useState<'none' | 'abort-ai' | 'discard-draft' | 'replace-syllabus'>('none');
 
   const syllabusFileRef = useRef<HTMLInputElement>(null);
   const materialFilesRef = useRef<HTMLInputElement>(null);
@@ -139,6 +141,7 @@ export function AddCourseWizard({
     setStep(mode === 'add-material' ? 2 : 1);
     setErrorMsg('');
     setTitleHighlight(false);
+    setConfirmKind('none');
     setIsLoading(false);
     setElapsedSec(0);
     setDragTarget('none');
@@ -170,13 +173,35 @@ export function AddCourseWizard({
     }
   }, [isOpen, mode, initialFile, existingCourse]);
 
-  // Allow closing with Escape key (or canceling an active analysis)
+  const isWizardDirty =
+    Boolean(syllabusFile) ||
+    materialFiles.length > 0 ||
+    syllabusText.trim().length > 0 ||
+    materialText.trim().length > 0 ||
+    Boolean(extractedSyllabus) ||
+    (mode === 'create' && (courseCode.trim().length > 0 || courseTitle.trim().length > 0));
+
+  const requestCloseWizard = () => {
+    if (isLoading) {
+      setConfirmKind('abort-ai');
+      return;
+    }
+    if (isWizardDirty) {
+      setConfirmKind('discard-draft');
+      return;
+    }
+    onClose();
+  };
+
+  // Allow closing with Escape key (with confirmation if loading or dirty)
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && confirmKind === 'none') {
         if (isLoading) {
-          cancelInFlightRequest(true);
+          setConfirmKind('abort-ai');
+        } else if (isWizardDirty) {
+          setConfirmKind('discard-draft');
         } else {
           onClose();
         }
@@ -184,7 +209,7 @@ export function AddCourseWizard({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, isLoading, onClose, lang]);
+  }, [isOpen, isLoading, isWizardDirty, confirmKind, onClose]);
 
   if (!isOpen) return null;
 
@@ -229,7 +254,7 @@ export function AddCourseWizard({
     setErrorMsg('');
   };
 
-  const handleAnalyzeSyllabus = async () => {
+  const handleAnalyzeSyllabus = async (bypassReplaceConfirm = false) => {
     setErrorMsg('');
     if (syllabusInputTab === 'file' && !syllabusFile) {
       setErrorMsg(
@@ -239,6 +264,19 @@ export function AddCourseWizard({
     }
     if (syllabusInputTab === 'text' && !syllabusText.trim()) {
       setErrorMsg(t(lang, 'pasteSyllabusErr'));
+      return;
+    }
+
+    if (
+      !bypassReplaceConfirm &&
+      mode === 'sync-syllabus' &&
+      syncStrategy === 'replace' &&
+      existingCourse &&
+      (existingCourse.timeline.length > 0 ||
+        existingCourse.tasks.length > 0 ||
+        existingCourse.gradeItems.length > 0)
+    ) {
+      setConfirmKind('replace-syllabus');
       return;
     }
 
@@ -563,8 +601,8 @@ export function AddCourseWizard({
   return (
     <div
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !isLoading) {
-          onClose();
+        if (e.target === e.currentTarget && confirmKind === 'none') {
+          requestCloseWizard();
         }
       }}
       className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
@@ -610,13 +648,7 @@ export function AddCourseWizard({
           </div>
           <button
             type="button"
-            onClick={() => {
-              if (isLoading) {
-                cancelInFlightRequest(true);
-              } else {
-                onClose();
-              }
-            }}
+            onClick={requestCloseWizard}
             aria-label={t(lang, 'cancelBtn')}
             className="p-2 rounded-xl text-[#5B6B63] dark:text-[#9BA8A1] hover:bg-[#F3F7F5] dark:hover:bg-[#252B28] transition-colors"
           >
@@ -693,7 +725,7 @@ export function AddCourseWizard({
 
               <button
                 type="button"
-                onClick={() => cancelInFlightRequest(true)}
+                onClick={() => setConfirmKind('abort-ai')}
                 className="mt-7 px-4 py-2 rounded-xl border border-[#D4E2DB] dark:border-[#2F3834] text-xs font-medium text-[#4B5B53] dark:text-[#A3B1AA] hover:bg-[#F3F7F5] dark:hover:bg-[#232926] transition-colors"
               >
                 {t(lang, 'cancelAnalysisBtn')}
@@ -1096,7 +1128,7 @@ export function AddCourseWizard({
                 ) : (
                   <button
                     type="button"
-                    onClick={onClose}
+                    onClick={requestCloseWizard}
                     className="px-3.5 py-2 rounded-xl text-sm font-medium text-[#4B5B53] dark:text-[#9BA8A1] hover:bg-[#ECF2EE] dark:hover:bg-[#232926] transition-colors"
                   >
                     {t(lang, 'cancelBtn')}
@@ -1115,7 +1147,7 @@ export function AddCourseWizard({
                   )}
                   <button
                     type="button"
-                    onClick={handleAnalyzeSyllabus}
+                    onClick={() => void handleAnalyzeSyllabus(false)}
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-sm font-medium transition-colors whitespace-nowrap"
                   >
                     <span>{t(lang, 'analyzeSyllabusBtn')}</span>
@@ -1137,7 +1169,7 @@ export function AddCourseWizard({
                 ) : (
                   <button
                     type="button"
-                    onClick={onClose}
+                    onClick={requestCloseWizard}
                     className="px-3.5 py-2 rounded-xl text-sm font-medium text-[#4B5B53] dark:text-[#9BA8A1] hover:bg-[#ECF2EE] dark:hover:bg-[#232926] transition-colors"
                   >
                     {t(lang, 'cancelBtn')}
@@ -1177,6 +1209,48 @@ export function AddCourseWizard({
           </div>
         )}
       </div>
+
+      {/* Wizard Cancel / AI Abort / Replace Syllabus Confirmation Guards */}
+      <ConfirmDialog
+        isOpen={confirmKind !== 'none'}
+        title={
+          confirmKind === 'abort-ai'
+            ? t(lang, 'confirmAbortAiTitle')
+            : confirmKind === 'replace-syllabus'
+            ? t(lang, 'confirmReplaceSyllabusTitle')
+            : t(lang, 'confirmDiscardWizardTitle')
+        }
+        description={
+          confirmKind === 'abort-ai'
+            ? t(lang, 'confirmAbortAiDesc')
+            : confirmKind === 'replace-syllabus'
+            ? t(lang, 'confirmReplaceSyllabusDesc', {
+                code: existingCourse?.code || existingCourse?.title || 'COURSE',
+              })
+            : t(lang, 'confirmDiscardWizardDesc')
+        }
+        confirmLabel={
+          confirmKind === 'abort-ai'
+            ? t(lang, 'confirmAbortAiBtn')
+            : confirmKind === 'replace-syllabus'
+            ? t(lang, 'confirmProceedBtn')
+            : t(lang, 'confirmCancelActionBtn')
+        }
+        cancelLabel={t(lang, 'confirmStayBtn')}
+        tone={confirmKind === 'replace-syllabus' ? 'warning' : 'danger'}
+        onCancel={() => setConfirmKind('none')}
+        onConfirm={() => {
+          const kind = confirmKind;
+          setConfirmKind('none');
+          if (kind === 'abort-ai') {
+            cancelInFlightRequest(true);
+          } else if (kind === 'replace-syllabus') {
+            void handleAnalyzeSyllabus(true);
+          } else {
+            onClose();
+          }
+        }}
+      />
     </div>
   );
 }

@@ -30,6 +30,7 @@ import {
   sortCardsByReviewPriority,
 } from '../../lib/spacedRepetition';
 import { QuizEditorForm } from './QuizEditorForm';
+import { ConfirmDialog } from '../ConfirmDialog';
 
 interface PracticeWidgetProps {
   courseId: string;
@@ -78,6 +79,7 @@ export function PracticeWidget({
   const [cardTopic, setCardTopic] = useState('');
   const [cardFront, setCardFront] = useState('');
   const [cardBack, setCardBack] = useState('');
+  const [confirmCardDiscard, setConfirmCardDiscard] = useState(false);
 
   // Custom quiz editor & AI generation state
   const [quizEditorMode, setQuizEditorMode] = useState<'closed' | 'add' | 'edit'>('closed');
@@ -321,6 +323,28 @@ export function PracticeWidget({
   const closeCardEditor = () => {
     setEditorMode('closed');
     setEditingCardId(null);
+    setConfirmCardDiscard(false);
+  };
+
+  const requestCloseCardEditor = () => {
+    if (editorMode === 'edit' && editingCardId) {
+      const orig = flashcards.find((c) => c.id === editingCardId);
+      const dirty =
+        orig &&
+        (cardTopic !== orig.topic || cardFront !== orig.front || cardBack !== orig.back);
+      if (dirty) {
+        setConfirmCardDiscard(true);
+        return;
+      }
+    } else if (editorMode === 'add') {
+      const dirty =
+        cardTopic.trim().length > 0 || cardFront.trim().length > 0 || cardBack.trim().length > 0;
+      if (dirty) {
+        setConfirmCardDiscard(true);
+        return;
+      }
+    }
+    closeCardEditor();
   };
 
   const handleSaveCard = (e: React.FormEvent) => {
@@ -476,13 +500,18 @@ export function PracticeWidget({
       onSubmit={handleSaveCard}
       className="bg-white dark:bg-[#1B1E1D] border border-[#CFE3D8] dark:border-[#2C3A33] rounded-2xl p-5 space-y-3.5 shadow-[0_1px_2px_rgba(20,38,28,0.03)]"
     >
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-[#14261C] dark:text-[#F1F5F3]">
-          {editorMode === 'edit' ? t(lang, 'editCardBtn') : t(lang, 'addCardBtn')}
-        </h3>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-semibold text-[#14261C] dark:text-[#F1F5F3]">
+            {editorMode === 'edit' ? t(lang, 'editCardBtn') : t(lang, 'addCardBtn')}
+          </h3>
+          <span className="px-2 py-0.5 rounded-md bg-[#FFFBEB] dark:bg-[#261F14] border border-[#FDE68A] dark:border-[#4A3B20] text-[10px] font-medium text-[#B45309] dark:text-[#FCD34D]">
+            {t(lang, 'statusEditingMode')}
+          </span>
+        </div>
         <button
           type="button"
-          onClick={closeCardEditor}
+          onClick={requestCloseCardEditor}
           aria-label={t(lang, 'cancelBtn')}
           className="p-1 rounded-lg text-[#5B6B63] dark:text-[#A3B2AA] hover:bg-[#F3F7F5] dark:hover:bg-[#232A26]"
         >
@@ -520,7 +549,7 @@ export function PracticeWidget({
       <div className="flex items-center justify-end gap-2">
         <button
           type="button"
-          onClick={closeCardEditor}
+          onClick={requestCloseCardEditor}
           className="px-3.5 py-1.5 rounded-xl text-xs font-medium text-[#5B6B63] dark:text-[#A3B2AA] hover:bg-[#EEF4F0] dark:hover:bg-[#232A26]"
         >
           {t(lang, 'cancelBtn')}
@@ -1383,6 +1412,17 @@ export function PracticeWidget({
           ) : null}
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={confirmCardDiscard}
+        title={t(lang, 'confirmDiscardEditTitle')}
+        description={t(lang, 'confirmDiscardEditDesc')}
+        confirmLabel={t(lang, 'confirmCancelActionBtn')}
+        cancelLabel={t(lang, 'confirmStayBtn')}
+        tone="warning"
+        onCancel={() => setConfirmCardDiscard(false)}
+        onConfirm={closeCardEditor}
+      />
     </section>
   );
 }

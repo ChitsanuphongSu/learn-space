@@ -11,9 +11,11 @@ import {
   Check,
   Plus,
   Trash2,
+  X,
 } from 'lucide-react';
 import type { GradeItem, Language, TargetGrade } from '../../types';
 import { t } from '../../i18n/translations';
+import { ConfirmDialog } from '../ConfirmDialog';
 import {
   GRADE_SCALES,
   type GradeScalePreset,
@@ -39,6 +41,7 @@ interface GradeSimulatorWidgetProps {
   scalePreset: GradeScalePreset;
   onChangeScalePreset: (next: GradeScalePreset) => void;
   onChangeGrades: (items: GradeItem[], nextTarget: TargetGrade) => void;
+  onNotifyUndo?: (text: string, onUndo: () => void) => void;
   onSyncSyllabus: () => void;
 }
 
@@ -49,9 +52,12 @@ export function GradeSimulatorWidget({
   scalePreset,
   onChangeScalePreset,
   onChangeGrades,
+  onNotifyUndo,
   onSyncSyllabus,
 }: GradeSimulatorWidgetProps) {
   const [isEditingRubric, setIsEditingRubric] = useState(false);
+  const [rubricSnapshot, setRubricSnapshot] = useState<GradeItem[] | null>(null);
+  const [confirmAction, setConfirmAction] = useState<'none' | 'reset-scores' | 'cancel-rubric'>('none');
   const [newLabel, setNewLabel] = useState('');
   const [newWeight, setNewWeight] = useState('20');
   const [weightDrafts, setWeightDrafts] = useState<Record<string, string>>({});
@@ -73,6 +79,7 @@ export function GradeSimulatorWidget({
       onChangeGrades(normalized, targetGrade);
       setWeightDrafts({});
       setLabelDrafts({});
+      setRubricSnapshot(null);
       setIsEditingRubric(false);
     } else {
       const nextWeights: Record<string, string> = {};
@@ -81,10 +88,24 @@ export function GradeSimulatorWidget({
         nextWeights[it.id] = String(it.weight);
         nextLabels[it.id] = it.label;
       });
+      setRubricSnapshot(gradeItems.map((it) => ({ ...it })));
       setWeightDrafts(nextWeights);
       setLabelDrafts(nextLabels);
       setIsEditingRubric(true);
     }
+  };
+
+  const requestCancelRubricEdit = () => {
+    const isChanged =
+      rubricSnapshot && JSON.stringify(rubricSnapshot) !== JSON.stringify(gradeItems);
+    if (isChanged) {
+      setConfirmAction('cancel-rubric');
+      return;
+    }
+    setWeightDrafts({});
+    setLabelDrafts({});
+    setRubricSnapshot(null);
+    setIsEditingRubric(false);
   };
 
   const handleAddComponent = (e: React.FormEvent) => {
@@ -163,6 +184,8 @@ export function GradeSimulatorWidget({
   };
 
   const handleDeleteComponent = (id: string) => {
+    const previousItems = gradeItems;
+    const removed = gradeItems.find((it) => it.id === id);
     setWeightDrafts((prev) => {
       const copy = { ...prev };
       delete copy[id];
@@ -177,6 +200,16 @@ export function GradeSimulatorWidget({
       gradeItems.filter((it) => it.id !== id),
       targetGrade
     );
+    if (removed) {
+      onNotifyUndo?.(
+        t(lang, 'gradeItemDeletedUndoToast', { label: removed.label }),
+        () => {
+          onChangeGrades(previousItems, targetGrade);
+          setWeightDrafts((prev) => ({ ...prev, [removed.id]: String(removed.weight) }));
+          setLabelDrafts((prev) => ({ ...prev, [removed.id]: removed.label }));
+        }
+      );
+    }
   };
 
   const applyTemplate = (preset: 'lecture' | 'lab' | 'exams') => {
@@ -326,10 +359,14 @@ export function GradeSimulatorWidget({
     );
   };
 
-  const handleReset = () => {
+  const performReset = () => {
+    const previousItems = gradeItems;
     onChangeGrades(
       gradeItems.map((it) => (it.locked ? it : { ...it, currentScore: 75 })),
       targetGrade
+    );
+    onNotifyUndo?.(t(lang, 'gradesResetUndoToast'), () =>
+      onChangeGrades(previousItems, targetGrade)
     );
   };
 
@@ -337,15 +374,32 @@ export function GradeSimulatorWidget({
     <section className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-[#14261C] dark:text-[#F1F5F3]">
-            {t(lang, 'gradeSimTitle')}
-          </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-xl font-semibold text-[#14261C] dark:text-[#F1F5F3]">
+              {t(lang, 'gradeSimTitle')}
+            </h2>
+            {isEditingRubric && (
+              <span className="px-2.5 py-0.5 rounded-md bg-[#FFFBEB] dark:bg-[#261F14] border border-[#FDE68A] dark:border-[#4A3B20] text-xs font-medium text-[#B45309] dark:text-[#FCD34D]">
+                {t(lang, 'statusEditingMode')}
+              </span>
+            )}
+          </div>
           <p className="mt-1 text-sm text-[#5B6B63] dark:text-[#9BA8A1]">
             {t(lang, 'gradeSimSubtitle')}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {isEditingRubric && (
+            <button
+              type="button"
+              onClick={requestCancelRubricEdit}
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-medium bg-white dark:bg-[#1B1E1D] border border-[#DCE6E0] dark:border-[#2B312E] text-[#4B5E54] dark:text-[#A3B2AA] hover:bg-[#F3F7F5] dark:hover:bg-[#242B27] transition-colors whitespace-nowrap"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>{t(lang, 'cancelBtn')}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={toggleRubricEdit}
@@ -370,7 +424,7 @@ export function GradeSimulatorWidget({
 
           <button
             type="button"
-            onClick={handleReset}
+            onClick={() => setConfirmAction('reset-scores')}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-[#F3F7F5] dark:bg-[#1B1E1D] border border-[#E2EAE6] dark:border-[#2B312E] text-[#374B40] dark:text-[#C4D3CB] hover:border-[#15803D] transition-colors whitespace-nowrap"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -637,6 +691,43 @@ export function GradeSimulatorWidget({
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmAction !== 'none'}
+        title={
+          confirmAction === 'reset-scores'
+            ? t(lang, 'confirmResetGradesTitle')
+            : t(lang, 'confirmDiscardEditTitle')
+        }
+        description={
+          confirmAction === 'reset-scores'
+            ? t(lang, 'confirmResetGradesDesc')
+            : t(lang, 'confirmDiscardEditDesc')
+        }
+        confirmLabel={
+          confirmAction === 'reset-scores'
+            ? t(lang, 'resetScores')
+            : t(lang, 'confirmCancelActionBtn')
+        }
+        cancelLabel={t(lang, 'confirmStayBtn')}
+        tone="warning"
+        onCancel={() => setConfirmAction('none')}
+        onConfirm={() => {
+          const action = confirmAction;
+          setConfirmAction('none');
+          if (action === 'reset-scores') {
+            performReset();
+          } else {
+            if (rubricSnapshot) {
+              onChangeGrades(rubricSnapshot, targetGrade);
+            }
+            setWeightDrafts({});
+            setLabelDrafts({});
+            setRubricSnapshot(null);
+            setIsEditingRubric(false);
+          }
+        }}
+      />
     </section>
   );
 }

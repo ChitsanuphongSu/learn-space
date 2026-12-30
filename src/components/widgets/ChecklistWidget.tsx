@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Calendar, Check, Plus, Trash2, ListChecks, Pencil, X } from 'lucide-react';
 import type { CourseTask, Language, TaskCategory } from '../../types';
 import { t } from '../../i18n/translations';
+import { ConfirmDialog } from '../ConfirmDialog';
 import {
   computeDateCountdown,
   formatCountdownLabel,
@@ -38,6 +39,20 @@ export function ChecklistWidget({
   const [editCategory, setEditCategory] = useState<TaskCategory>('assignment');
   const [editDue, setEditDue] = useState('');
   const [editWeight, setEditWeight] = useState('0');
+  const [confirmDiscardTask, setConfirmDiscardTask] = useState(false);
+
+  const requestCancelTaskEdit = (orig: CourseTask) => {
+    const dirty =
+      editTitle !== orig.title ||
+      editCategory !== orig.category ||
+      editDue !== (orig.dueLabel || '') ||
+      editWeight !== String(orig.weightPercent || 0);
+    if (dirty) {
+      setConfirmDiscardTask(true);
+    } else {
+      setEditingId(null);
+    }
+  };
 
   const completedCount = tasks.filter((tk) => tk.completed).length;
   const progressPct = tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0;
@@ -364,9 +379,12 @@ export function ChecklistWidget({
                       </div>
 
                       <div className="flex items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded-md bg-[#FFFBEB] dark:bg-[#261F14] border border-[#FDE68A] dark:border-[#4A3B20] text-[11px] font-medium text-[#B45309] dark:text-[#FCD34D]">
+                          {t(lang, 'statusEditingMode')}
+                        </span>
                         <button
                           type="button"
-                          onClick={() => setEditingId(null)}
+                          onClick={() => requestCancelTaskEdit(task)}
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium text-[#5B6B63] dark:text-[#A3B2AA] hover:bg-[#ECF3EE] dark:hover:bg-[#232A26]"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -467,6 +485,20 @@ export function ChecklistWidget({
           })}
         </ul>
       )}
+
+      <ConfirmDialog
+        isOpen={confirmDiscardTask}
+        title={t(lang, 'confirmDiscardEditTitle')}
+        description={t(lang, 'confirmDiscardEditDesc')}
+        confirmLabel={t(lang, 'confirmCancelActionBtn')}
+        cancelLabel={t(lang, 'confirmStayBtn')}
+        tone="warning"
+        onCancel={() => setConfirmDiscardTask(false)}
+        onConfirm={() => {
+          setConfirmDiscardTask(false);
+          setEditingId(null);
+        }}
+      />
     </section>
   );
 }

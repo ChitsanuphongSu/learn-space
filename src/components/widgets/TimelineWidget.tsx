@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { Language, TimelineEntry } from '../../types';
 import { t } from '../../i18n/translations';
+import { ConfirmDialog } from '../ConfirmDialog';
 import {
   type CalendarExportCourseMeta,
   downloadCourseIcsFile,
@@ -56,6 +57,7 @@ export function TimelineWidget({
   const [filter, setFilter] = useState<'all' | 'deadlines'>('all');
   const [addingNew, setAddingNew] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDiscardForm, setConfirmDiscardForm] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportScope, setExportScope] = useState<'deadlines' | 'all'>('deadlines');
   const [week1StartIso, setWeek1StartIso] = useState<string>(() =>
@@ -150,6 +152,36 @@ export function TimelineWidget({
   const closeForm = () => {
     setAddingNew(false);
     setEditingId(null);
+    setConfirmDiscardForm(false);
+  };
+
+  const requestCloseForm = () => {
+    if (editingId) {
+      const orig = timeline.find((w) => w.id === editingId);
+      const dirty =
+        orig &&
+        (form.week !== String(orig.week) ||
+          form.topic !== orig.topic ||
+          form.details !== (orig.details || '') ||
+          form.dueDate !== (orig.dueDate || '') ||
+          form.deadlineLabel !== (orig.deadlineLabel || '') ||
+          form.isExam !== Boolean(orig.isExam));
+      if (dirty) {
+        setConfirmDiscardForm(true);
+        return;
+      }
+    } else if (addingNew) {
+      const dirty =
+        form.topic.trim().length > 0 ||
+        form.details.trim().length > 0 ||
+        form.dueDate.trim().length > 0 ||
+        form.deadlineLabel.trim().length > 0;
+      if (dirty) {
+        setConfirmDiscardForm(true);
+        return;
+      }
+    }
+    closeForm();
   };
 
   const handleSubmitForm = (e: React.FormEvent) => {
@@ -292,20 +324,25 @@ export function TimelineWidget({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <label className="inline-flex items-center gap-2 text-xs font-medium text-[#374B40] dark:text-[#C8D6CE] cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={form.isExam}
-            onChange={(e) => setForm((f) => ({ ...f, isExam: e.target.checked }))}
-            className="w-4 h-4 rounded accent-[#B45309]"
-          />
-          <span>{t(lang, 'markAsExam')}</span>
-        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#374B40] dark:text-[#C8D6CE] cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={form.isExam}
+              onChange={(e) => setForm((f) => ({ ...f, isExam: e.target.checked }))}
+              className="w-4 h-4 rounded accent-[#B45309]"
+            />
+            <span>{t(lang, 'markAsExam')}</span>
+          </label>
+          <span className="px-2 py-0.5 rounded-md bg-[#FFFBEB] dark:bg-[#261F14] border border-[#FDE68A] dark:border-[#4A3B20] text-[11px] font-medium text-[#B45309] dark:text-[#FCD34D]">
+            {t(lang, 'statusEditingMode')}
+          </span>
+        </div>
 
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={closeForm}
+            onClick={requestCloseForm}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium text-[#5B6B63] dark:text-[#A3B2AA] hover:bg-[#ECF3EE] dark:hover:bg-[#232A26] transition-colors"
           >
             <X className="w-3.5 h-3.5" />
@@ -354,6 +391,17 @@ export function TimelineWidget({
             </button>
           </div>
         </div>
+
+        <ConfirmDialog
+          isOpen={confirmDiscardForm}
+          title={t(lang, 'confirmDiscardEditTitle')}
+          description={t(lang, 'confirmDiscardEditDesc')}
+          confirmLabel={t(lang, 'confirmCancelActionBtn')}
+          cancelLabel={t(lang, 'confirmStayBtn')}
+          tone="warning"
+          onCancel={() => setConfirmDiscardForm(false)}
+          onConfirm={closeForm}
+        />
       </section>
     );
   }
@@ -644,6 +692,17 @@ export function TimelineWidget({
           </ol>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={confirmDiscardForm}
+        title={t(lang, 'confirmDiscardEditTitle')}
+        description={t(lang, 'confirmDiscardEditDesc')}
+        confirmLabel={t(lang, 'confirmCancelActionBtn')}
+        cancelLabel={t(lang, 'confirmStayBtn')}
+        tone="warning"
+        onCancel={() => setConfirmDiscardForm(false)}
+        onConfirm={closeForm}
+      />
     </section>
   );
 }
