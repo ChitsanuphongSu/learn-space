@@ -1,4 +1,4 @@
-const CACHE_NAME = 'learnspace-static-v1';
+const CACHE_NAME = 'learnspace-static-v2';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -28,35 +28,21 @@ self.addEventListener('fetch', (event) => {
   // Never cache backend API routes
   if (url.pathname.startsWith('/api/')) return;
 
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('/', clone)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => caches.match('/') || Response.error())
-    );
-    return;
-  }
-
-  // Static assets: cache-first with background refresh
+  // Network-first with offline cache fallback so new deployments always serve fresh immediately
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const networkFetch = fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => cached);
-
-      return cached || networkFetch;
-    })
+    fetch(request)
+      .then((response) => {
+        if (response.ok) {
+          const clone = response.clone();
+          const cacheKey = request.mode === 'navigate' ? '/' : request;
+          caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, clone)).catch(() => {});
+        }
+        return response;
+      })
+      .catch(async () => {
+        const key = request.mode === 'navigate' ? '/' : request;
+        const cached = await caches.match(key);
+        return cached || Response.error();
+      })
   );
 });

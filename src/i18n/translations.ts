@@ -367,6 +367,11 @@ export const translations = {
     heroBullet3: 'Export schedules (.ics) & concept study sheets (.md)',
     viewOutlineBtn: 'Outline',
     viewVisualMapBtn: 'Visual Map',
+    welcomeUserHeading: 'Welcome, {name}',
+    welcomeUserSubtitle: 'Set up your first course for this term by uploading a syllabus, lecture slides, or entering a course title.',
+    noFilesYetPrompt: 'No files handy yet? Explore an interactive example:',
+    showSamplesDrawer: 'Explore sample courses & guide',
+    hideSamplesDrawer: 'Hide sample courses & guide',
   },
   th: {
     brand: 'LearnSpace',
@@ -734,6 +739,11 @@ export const translations = {
     heroBullet3: 'ส่งออกตารางสอบ (.ics) และชีทสรุปแผนผังแนวคิด (.md)',
     viewOutlineBtn: 'รายการ',
     viewVisualMapBtn: 'แผนผังภาพ',
+    welcomeUserHeading: 'ยินดีต้อนรับ, {name}',
+    welcomeUserSubtitle: 'เริ่มสร้างรายวิชาแรกของเทอมนี้ด้วยการอัปโหลดไฟล์ มคอ./สไลด์ หรือกรอกชื่อวิชาเองได้เลย',
+    noFilesYetPrompt: 'ยังไม่มีไฟล์ตอนนี้? ลองเปิดดูตัวอย่างวิชาจริง:',
+    showSamplesDrawer: 'ดูรายวิชาตัวอย่างและวิธีใช้งาน',
+    hideSamplesDrawer: 'ซ่อนรายวิชาตัวอย่างและวิธีใช้งาน',
   },
 } as const;
 

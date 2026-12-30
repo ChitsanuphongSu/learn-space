@@ -11,6 +11,8 @@ import {
   ListChecks,
   GraduationCap,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Layers,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
@@ -132,6 +134,7 @@ export function HomeWorkspace({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [selectedSemester, setSelectedSemester] = useState<string>('all');
   const [digestTab, setDigestTab] = useState<'deadlines' | 'tasks' | 'dueCards'>('deadlines');
+  const [showSamplesForActiveUser, setShowSamplesForActiveUser] = useState(false);
 
   const uniqueSemesters = useMemo(() => {
     const seen = new Set<string>();
@@ -180,10 +183,13 @@ export function HomeWorkspace({
   const hasNoSearchMatches =
     Boolean(normalizedQuery) && visibleUserCourses.length === 0 && visibleSampleCourses.length === 0;
   const hasPersonalCourses = userCourses.length > 0;
+  const isSignedInEmpty = Boolean(user) && !hasPersonalCourses;
+  const userFirstName = (user?.displayName || user?.email?.split('@')[0] || 'Student')
+    .trim()
+    .split(/\s+/)[0];
 
-  // Cross-course academic intelligence (uses student's courses, or sample preview for brand-new guests)
-  const isSampleDigest = !hasPersonalCourses;
-  const digestScopeCourses = isSampleDigest ? sampleCourses : semesterFilteredUserCourses;
+  // Cross-course academic intelligence computes strictly from real personal courses (never mock data)
+  const digestScopeCourses = hasPersonalCourses ? semesterFilteredUserCourses : [];
 
   const {
     projectedGpa,
@@ -249,7 +255,7 @@ export function HomeWorkspace({
   }, [digestScopeCourses]);
 
   const showGpaxLabel =
-    !isSampleDigest && selectedSemester === 'all' && uniqueSemesters.length > 1;
+    hasPersonalCourses && selectedSemester === 'all' && uniqueSemesters.length > 1;
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -432,7 +438,7 @@ export function HomeWorkspace({
 
   return (
     <main className="max-w-[1360px] mx-auto px-4 sm:px-6 pb-20">
-      {/* Returning-Student Compact Action Strip vs First-Time Welcoming Hero */}
+      {/* 3-State Top Section: Active Student Compact Strip | Signed-In Empty Welcome | Guest Landing Hero */}
       {hasPersonalCourses ? (
         <section className="pt-5 pb-6">
           <div
@@ -474,6 +480,79 @@ export function HomeWorkspace({
               {user ? t(lang, 'syncedAccount') : t(lang, 'guestPreview')}
             </span>
           </div>
+        </section>
+      ) : isSignedInEmpty ? (
+        <section className="pt-8 pb-12 max-w-2xl mx-auto">
+          <div className="text-center mb-6">
+            <p className="text-xs font-medium text-[#15803D] dark:text-[#86EFAC] tracking-wide mb-2">
+              {t(lang, 'syncedAccount')} · {t(lang, 'brand')}
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#14261C] dark:text-[#F1F5F3]">
+              {t(lang, 'welcomeUserHeading', { name: userFirstName })}
+            </h1>
+            <p className="mt-2.5 text-sm sm:text-base text-[#44564D] dark:text-[#A8B7AF] leading-relaxed">
+              {t(lang, 'welcomeUserSubtitle')}
+            </p>
+          </div>
+
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => onOpenWizard(null)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onOpenWizard(null);
+              }
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            className={`w-full rounded-2xl border-2 border-dashed p-8 sm:p-10 flex flex-col items-center justify-center text-center cursor-pointer ls-card-interactive ls-dot-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] ${
+              isDragging
+                ? 'border-[#15803D] bg-[#E8F8EE] dark:bg-[#172B21]'
+                : 'border-[#BFE3CE] dark:border-[#2F473A] bg-white dark:bg-[#1A1E1C] hover:border-[#15803D] dark:hover:border-[#86EFAC]'
+            }`}
+          >
+            <div className="w-12 h-12 rounded-2xl bg-[#DCFCE7] dark:bg-[#1E3A2C] text-[#15803D] dark:text-[#86EFAC] flex items-center justify-center mb-4 shadow-[0_1px_2px_rgba(20,38,28,0.06)]">
+              <Upload className="w-5 h-5" />
+            </div>
+            <h2 className="text-base sm:text-lg font-semibold text-[#14261C] dark:text-[#F1F5F3]">
+              {t(lang, 'dropCardTitle')}
+            </h2>
+            <p className="mt-1.5 text-xs sm:text-sm text-[#4B5D54] dark:text-[#A3B2AA] max-w-md leading-relaxed">
+              {t(lang, 'dropCardSubtitle')}
+            </p>
+            <span className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#15803D] text-white text-sm font-medium">
+              <Upload className="w-4 h-4" />
+              <span>{t(lang, 'newCourse')}</span>
+            </span>
+          </div>
+
+          {sampleCourses.length > 0 && (
+            <div
+              id="sample-courses"
+              className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-[#52645B] dark:text-[#A3B2AA] scroll-mt-20"
+            >
+              <span>{t(lang, 'noFilesYetPrompt')}</span>
+              {sampleCourses.map((sc) => (
+                <button
+                  key={sc.id}
+                  type="button"
+                  onClick={() => onSelectCourse(sc, 'overview')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1E1C] border border-[#DCE7E1] dark:border-[#2A322E] hover:border-[#15803D] dark:hover:border-[#86EFAC] font-medium text-[#14261C] dark:text-[#F1F5F3] transition-colors"
+                >
+                  <span className="font-mono-num text-[#15803D] dark:text-[#86EFAC]">
+                    {sc.code}
+                  </span>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[#15803D] dark:text-[#86EFAC]" />
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       ) : (
         <section className="pt-7 pb-9 lg:pt-9 lg:pb-11 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-stretch">
@@ -581,8 +660,8 @@ export function HomeWorkspace({
         </section>
       ) : (
         <>
-          {/* Cross-Course Academic Snapshot & Deadline Digest */}
-          {digestScopeCourses.length > 0 && (
+          {/* Cross-Course Academic Snapshot & Deadline Digest (only for real personal courses) */}
+          {hasPersonalCourses && digestScopeCourses.length > 0 && (
             <section className="mb-12 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
               {/* Left: Projected GPA + Pending Workload Snapshot */}
               <div className="lg:col-span-4 bg-white dark:bg-[#1A1E1C] border border-[#DFE8E3] dark:border-[#2A322E] rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(20,38,28,0.03)]">
@@ -591,15 +670,11 @@ export function HomeWorkspace({
                     <span className="text-xs font-medium text-[#5B6B63] dark:text-[#A3B2AA]">
                       {t(lang, 'semesterOverviewTitle')}
                     </span>
-                    {isSampleDigest ? (
-                      <span className="text-[11px] font-medium text-[#15803D] dark:text-[#86EFAC]">
-                        {t(lang, 'sampleOverviewBadge')}
-                      </span>
-                    ) : selectedSemester !== 'all' ? (
+                    {selectedSemester !== 'all' && (
                       <span className="text-[11px] font-medium text-[#15803D] dark:text-[#86EFAC] truncate max-w-[160px]">
                         {selectedSemester}
                       </span>
-                    ) : null}
+                    )}
                   </div>
 
                   <div className="mt-3 flex items-baseline justify-between gap-3">
@@ -934,59 +1009,141 @@ export function HomeWorkspace({
             </section>
           )}
 
-          {/* Sample University Courses */}
-          {visibleSampleCourses.length > 0 && (
-            <section id="sample-courses" className="mb-16 scroll-mt-20">
-              <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-5">
-                <h2 className="text-lg font-semibold text-[#14261C] dark:text-[#F1F5F3]">
-                  {t(lang, 'sampleCourses')}
-                </h2>
-                <p className="text-xs text-[#52645B] dark:text-[#A3B2AA]">{t(lang, 'sampleNote')}</p>
-              </div>
-              <div
-                className={`grid grid-cols-1 md:grid-cols-2 ${
-                  visibleSampleCourses.length >= 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'
-                } gap-5`}
+          {/* Sample University Courses & Guide:
+              - Guest Landing (!user && !hasPersonalCourses): visible cleanly below Hero
+              - Signed-In Empty (user && !hasPersonalCourses): compact pills already shown above (hidden here unless searching)
+              - Active Student (hasPersonalCourses): collapsed into a quiet expandable drawer unless searching */}
+          {hasPersonalCourses && !normalizedQuery ? (
+            <section
+              id="sample-courses"
+              className="pt-8 border-t border-[#DFE8E3] dark:border-[#252C28] scroll-mt-20"
+            >
+              <button
+                type="button"
+                onClick={() => setShowSamplesForActiveUser((v) => !v)}
+                className="inline-flex items-center gap-2 text-xs font-medium text-[#52645B] dark:text-[#A3B2AA] hover:text-[#14261C] dark:hover:text-[#F1F5F3] transition-colors"
               >
-                {visibleSampleCourses.map((course) => renderCourseCard(course, true))}
-              </div>
+                {showSamplesForActiveUser ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
+                <span>
+                  {showSamplesForActiveUser
+                    ? t(lang, 'hideSamplesDrawer')
+                    : t(lang, 'showSamplesDrawer')}
+                </span>
+              </button>
+
+              {showSamplesForActiveUser && (
+                <div className="mt-6 space-y-10">
+                  {visibleSampleCourses.length > 0 && (
+                    <div>
+                      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-4">
+                        <h2 className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]">
+                          {t(lang, 'sampleCourses')}
+                        </h2>
+                        <p className="text-xs text-[#52645B] dark:text-[#A3B2AA]">
+                          {t(lang, 'sampleNote')}
+                        </p>
+                      </div>
+                      <div
+                        className={`grid grid-cols-1 md:grid-cols-2 ${
+                          visibleSampleCourses.length >= 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'
+                        } gap-5`}
+                      >
+                        {visibleSampleCourses.map((course) => renderCourseCard(course, true))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div id="how-it-works" className="grid grid-cols-1 md:grid-cols-3 gap-5 scroll-mt-20">
+                    <div className="bg-white/75 dark:bg-[#171B19] border border-[#E2ECE6] dark:border-[#252C28] rounded-2xl p-5">
+                      <h3 className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]">
+                        {t(lang, 'howStep1Title')}
+                      </h3>
+                      <p className="mt-2 text-sm text-[#44564D] dark:text-[#A3B2AA] leading-relaxed">
+                        {t(lang, 'howStep1Desc')}
+                      </p>
+                    </div>
+                    <div className="bg-white/75 dark:bg-[#171B19] border border-[#E2ECE6] dark:border-[#252C28] rounded-2xl p-5">
+                      <h3 className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]">
+                        {t(lang, 'howStep2Title')}
+                      </h3>
+                      <p className="mt-2 text-sm text-[#44564D] dark:text-[#A3B2AA] leading-relaxed">
+                        {t(lang, 'howStep2Desc')}
+                      </p>
+                    </div>
+                    <div className="bg-white/75 dark:bg-[#171B19] border border-[#E2ECE6] dark:border-[#252C28] rounded-2xl p-5">
+                      <h3 className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]">
+                        {t(lang, 'howStep3Title')}
+                      </h3>
+                      <p className="mt-2 text-sm text-[#44564D] dark:text-[#A3B2AA] leading-relaxed">
+                        {t(lang, 'howStep3Desc')}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </section>
+          ) : (
+            <>
+              {(!isSignedInEmpty || Boolean(normalizedQuery)) && visibleSampleCourses.length > 0 && (
+                <section id="sample-courses" className="mb-14 scroll-mt-20">
+                  <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-5">
+                    <h2 className="text-lg font-semibold text-[#14261C] dark:text-[#F1F5F3]">
+                      {t(lang, 'sampleCourses')}
+                    </h2>
+                    <p className="text-xs text-[#52645B] dark:text-[#A3B2AA]">
+                      {t(lang, 'sampleNote')}
+                    </p>
+                  </div>
+                  <div
+                    className={`grid grid-cols-1 md:grid-cols-2 ${
+                      visibleSampleCourses.length >= 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'
+                    } gap-5`}
+                  >
+                    {visibleSampleCourses.map((course) => renderCourseCard(course, true))}
+                  </div>
+                </section>
+              )}
+
+              {/* Clean Editorial 3-Step Guide */}
+              <section
+                id="how-it-works"
+                className="pt-10 border-t border-[#DFE8E3] dark:border-[#252C28] scroll-mt-20"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  <div className="bg-white/75 dark:bg-[#171B19] border border-[#E2ECE6] dark:border-[#252C28] rounded-2xl p-5">
+                    <h3 className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]">
+                      {t(lang, 'howStep1Title')}
+                    </h3>
+                    <p className="mt-2 text-sm text-[#44564D] dark:text-[#A3B2AA] leading-relaxed">
+                      {t(lang, 'howStep1Desc')}
+                    </p>
+                  </div>
+                  <div className="bg-white/75 dark:bg-[#171B19] border border-[#E2ECE6] dark:border-[#252C28] rounded-2xl p-5">
+                    <h3 className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]">
+                      {t(lang, 'howStep2Title')}
+                    </h3>
+                    <p className="mt-2 text-sm text-[#44564D] dark:text-[#A3B2AA] leading-relaxed">
+                      {t(lang, 'howStep2Desc')}
+                    </p>
+                  </div>
+                  <div className="bg-white/75 dark:bg-[#171B19] border border-[#E2ECE6] dark:border-[#252C28] rounded-2xl p-5">
+                    <h3 className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]">
+                      {t(lang, 'howStep3Title')}
+                    </h3>
+                    <p className="mt-2 text-sm text-[#44564D] dark:text-[#A3B2AA] leading-relaxed">
+                      {t(lang, 'howStep3Desc')}
+                    </p>
+                  </div>
+                </div>
+              </section>
+            </>
           )}
         </>
       )}
-
-      {/* Clean Editorial 3-Step Guide */}
-      <section
-        id="how-it-works"
-        className="pt-10 border-t border-[#DFE8E3] dark:border-[#252C28] scroll-mt-20"
-      >
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div className="bg-white/75 dark:bg-[#171B19] border border-[#E2ECE6] dark:border-[#252C28] rounded-2xl p-5">
-            <h3 className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]">
-              {t(lang, 'howStep1Title')}
-            </h3>
-            <p className="mt-2 text-sm text-[#44564D] dark:text-[#A3B2AA] leading-relaxed">
-              {t(lang, 'howStep1Desc')}
-            </p>
-          </div>
-          <div className="bg-white/75 dark:bg-[#171B19] border border-[#E2ECE6] dark:border-[#252C28] rounded-2xl p-5">
-            <h3 className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]">
-              {t(lang, 'howStep2Title')}
-            </h3>
-            <p className="mt-2 text-sm text-[#44564D] dark:text-[#A3B2AA] leading-relaxed">
-              {t(lang, 'howStep2Desc')}
-            </p>
-          </div>
-          <div className="bg-white/75 dark:bg-[#171B19] border border-[#E2ECE6] dark:border-[#252C28] rounded-2xl p-5">
-            <h3 className="text-base font-semibold text-[#14261C] dark:text-[#F1F5F3]">
-              {t(lang, 'howStep3Title')}
-            </h3>
-            <p className="mt-2 text-sm text-[#44564D] dark:text-[#A3B2AA] leading-relaxed">
-              {t(lang, 'howStep3Desc')}
-            </p>
-          </div>
-        </div>
-      </section>
     </main>
   );
 }

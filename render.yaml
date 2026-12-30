@@ -6,6 +6,7 @@ services:
     region: singapore
     branch: main
     autoDeploy: true
+    autoDeployTrigger: commit
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
