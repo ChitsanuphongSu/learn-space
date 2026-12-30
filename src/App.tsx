@@ -23,6 +23,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { TopBar } from './components/TopBar';
 import { WorkspaceToolbar } from './components/WorkspaceToolbar';
 import { HomeWorkspace } from './components/HomeWorkspace';
+import { LandingPage } from './components/LandingPage';
 import type { CourseMetadataUpdate } from './components/CourseDashboard';
 import type { WizardMode } from './components/AddCourseWizard';
 
@@ -674,105 +675,124 @@ function LearnSpaceApp() {
   };
 
   const isResolvingDeepLink = !workspaceLoaded && Boolean(activeCourseId) && !activeCourse;
+  const showLandingPage =
+    !user && userCourses.length === 0 && !activeCourse && !isResolvingDeepLink;
 
   return (
     <div className="min-h-screen bg-[#F5F8F6] dark:bg-[#111413] text-[#1C2621] dark:text-[#F1F5F3] transition-colors">
-      <TopBar
-        lang={lang}
-        activeCourseTitle={activeCourse?.title || null}
-        onGoHome={() => navigateHome('push')}
-        onJumpToSection={handleJumpToSection}
-        onOpenWizard={() => openWizard('create', null)}
-      />
+      {showLandingPage ? (
+        <LandingPage
+          lang={lang}
+          theme={theme}
+          authLoading={!authReady}
+          sampleCourses={sampleCourses}
+          onSignIn={handleSignIn}
+          onSelectCourse={(course, initialTab) =>
+            navigateToCourse(course, initialTab || 'overview', 'push')
+          }
+          onToggleLanguage={handleToggleLanguage}
+          onToggleTheme={handleToggleTheme}
+        />
+      ) : (
+        <>
+          <TopBar
+            lang={lang}
+            activeCourseTitle={activeCourse?.title || null}
+            onGoHome={() => navigateHome('push')}
+            onJumpToSection={handleJumpToSection}
+            onOpenWizard={() => openWizard('create', null)}
+          />
 
-      <WorkspaceToolbar
-        lang={lang}
-        theme={theme}
-        user={user}
-        authLoading={!authReady}
-        activeCourse={activeCourse}
-        userCourses={userCourses}
-        sampleCourses={sampleCourses}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onSelectCourse={(course) => navigateToCourse(course, 'overview', 'push')}
-        onBackToHome={() => navigateHome('push')}
-        onToggleLanguage={handleToggleLanguage}
-        onToggleTheme={handleToggleTheme}
-        onSignIn={handleSignIn}
-        onSignOut={handleSignOut}
-      />
+          <WorkspaceToolbar
+            lang={lang}
+            theme={theme}
+            user={user}
+            authLoading={!authReady}
+            activeCourse={activeCourse}
+            userCourses={userCourses}
+            sampleCourses={sampleCourses}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onSelectCourse={(course) => navigateToCourse(course, 'overview', 'push')}
+            onBackToHome={() => navigateHome('push')}
+            onToggleLanguage={handleToggleLanguage}
+            onToggleTheme={handleToggleTheme}
+            onSignIn={handleSignIn}
+            onSignOut={handleSignOut}
+          />
 
-      {isResolvingDeepLink ? (
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-20 flex flex-col items-center justify-center text-center">
-          <Loader2 className="w-6 h-6 text-[#15803D] dark:text-[#86EFAC] animate-spin mb-3" />
-          <p className="text-sm text-[#5B6B63] dark:text-[#9BA8A1]">
-            {t(lang, 'loadingCourseWorkspace')}
-          </p>
-        </div>
-      ) : activeCourse ? (
-        <Suspense
-          fallback={
+          {isResolvingDeepLink ? (
             <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-20 flex flex-col items-center justify-center text-center">
               <Loader2 className="w-6 h-6 text-[#15803D] dark:text-[#86EFAC] animate-spin mb-3" />
               <p className="text-sm text-[#5B6B63] dark:text-[#9BA8A1]">
                 {t(lang, 'loadingCourseWorkspace')}
               </p>
             </div>
-          }
-        >
-          <CourseDashboard
-            course={activeCourse}
-            lang={lang}
-            activeTab={activeTab}
-            onChangeTab={handleChangeTab}
-            onBack={() => navigateHome('push')}
-            onUpdateTasks={handleUpdateTasks}
-            onUpdateGrades={handleUpdateGrades}
-            onUpdateFlashcards={handleUpdateFlashcards}
-            onUpdateQuizzes={handleUpdateQuizzes}
-            onUpdateConceptNodes={handleUpdateConceptNodes}
-            onUpdateTimeline={handleUpdateTimeline}
-            onUpdateMetadata={handleUpdateMetadata}
-            onNotifyUndo={handleNotifyUndo}
-            onNotifyToast={(msg, kind = 'ok') => showToast(msg, kind)}
-            onOpenSyncSyllabus={() => openWizard('sync-syllabus', null)}
-            onOpenAddMaterial={() => openWizard('add-material', null)}
-            onSaveSampleToAccount={handleSaveSampleToAccount}
-          />
-        </Suspense>
-      ) : (
-        <HomeWorkspace
-          lang={lang}
-          user={user}
-          searchQuery={searchQuery}
-          onClearSearch={() => setSearchQuery('')}
-          userCourses={userCourses}
-          sampleCourses={sampleCourses}
-          onSelectCourse={(course, initialTab) =>
-            navigateToCourse(course, initialTab || 'overview', 'push')
-          }
-          onOpenWizard={(file) => openWizard('create', file)}
-          onSaveSampleToAccount={handleSaveSampleToAccount}
-          onDeleteCourse={handleDeleteCourse}
-        />
-      )}
+          ) : activeCourse ? (
+            <Suspense
+              fallback={
+                <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-20 flex flex-col items-center justify-center text-center">
+                  <Loader2 className="w-6 h-6 text-[#15803D] dark:text-[#86EFAC] animate-spin mb-3" />
+                  <p className="text-sm text-[#5B6B63] dark:text-[#9BA8A1]">
+                    {t(lang, 'loadingCourseWorkspace')}
+                  </p>
+                </div>
+              }
+            >
+              <CourseDashboard
+                course={activeCourse}
+                lang={lang}
+                activeTab={activeTab}
+                onChangeTab={handleChangeTab}
+                onBack={() => navigateHome('push')}
+                onUpdateTasks={handleUpdateTasks}
+                onUpdateGrades={handleUpdateGrades}
+                onUpdateFlashcards={handleUpdateFlashcards}
+                onUpdateQuizzes={handleUpdateQuizzes}
+                onUpdateConceptNodes={handleUpdateConceptNodes}
+                onUpdateTimeline={handleUpdateTimeline}
+                onUpdateMetadata={handleUpdateMetadata}
+                onNotifyUndo={handleNotifyUndo}
+                onNotifyToast={(msg, kind = 'ok') => showToast(msg, kind)}
+                onOpenSyncSyllabus={() => openWizard('sync-syllabus', null)}
+                onOpenAddMaterial={() => openWizard('add-material', null)}
+                onSaveSampleToAccount={handleSaveSampleToAccount}
+              />
+            </Suspense>
+          ) : (
+            <HomeWorkspace
+              lang={lang}
+              user={user}
+              searchQuery={searchQuery}
+              onClearSearch={() => setSearchQuery('')}
+              userCourses={userCourses}
+              sampleCourses={sampleCourses}
+              onSelectCourse={(course, initialTab) =>
+                navigateToCourse(course, initialTab || 'overview', 'push')
+              }
+              onOpenWizard={(file) => openWizard('create', file)}
+              onSaveSampleToAccount={handleSaveSampleToAccount}
+              onDeleteCourse={handleDeleteCourse}
+            />
+          )}
 
-      {wizardOpen && (
-        <Suspense fallback={null}>
-          <AddCourseWizard
-            isOpen={wizardOpen}
-            mode={wizardMode}
-            lang={lang}
-            isSignedIn={Boolean(user)}
-            initialFile={wizardInitialFile}
-            existingCourse={activeCourse}
-            onClose={() => setWizardOpen(false)}
-            onCompleteCreate={handleCreateCourse}
-            onCompleteSyncSyllabus={handleCompleteSyncSyllabus}
-            onCompleteAddMaterial={handleCompleteAddMaterial}
-          />
-        </Suspense>
+          {wizardOpen && (
+            <Suspense fallback={null}>
+              <AddCourseWizard
+                isOpen={wizardOpen}
+                mode={wizardMode}
+                lang={lang}
+                isSignedIn={Boolean(user)}
+                initialFile={wizardInitialFile}
+                existingCourse={activeCourse}
+                onClose={() => setWizardOpen(false)}
+                onCompleteCreate={handleCreateCourse}
+                onCompleteSyncSyllabus={handleCompleteSyncSyllabus}
+                onCompleteAddMaterial={handleCompleteAddMaterial}
+              />
+            </Suspense>
+          )}
+        </>
       )}
 
       {/* Quiet Dismissible Toast Feedback */}
